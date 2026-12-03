@@ -1,0 +1,11 @@
+import { DatabaseSync } from 'node:sqlite';
+const db = new DatabaseSync(new URL('../state/praeco.db', import.meta.url).pathname);
+db.exec(`CREATE TABLE IF NOT EXISTS facts(n INTEGER PRIMARY KEY, watcher TEXT, src_id TEXT, value REAL, unit TEXT, url TEXT, sha256 TEXT, fetched TEXT, tx_id TEXT, seq INTEGER, consensus TEXT, UNIQUE(watcher, src_id));
+CREATE TABLE IF NOT EXISTS sales(n INTEGER PRIMARY KEY, ts TEXT, watcher TEXT, payer TEXT, amount TEXT, asset TEXT, tx TEXT, fact_n INTEGER);`);
+export const lastFact = (w) => db.prepare('SELECT * FROM facts WHERE watcher=? ORDER BY n DESC LIMIT 1').get(w);
+export const allFacts = (lim = 50) => db.prepare('SELECT * FROM facts ORDER BY n DESC LIMIT ?').all(lim);
+export const addFact = (f, s) => db.prepare('INSERT INTO facts(watcher,src_id,value,unit,url,sha256,fetched,tx_id,seq) VALUES(?,?,?,?,?,?,?,?,?)').run(f.watcher, f.id, f.value, f.unit, f.url, s.sha, f.fetchedAt, s.txId, s.seq);
+export const setConsensus = (n, c) => db.prepare('UPDATE facts SET consensus=? WHERE n=?').run(c, n);
+export const addSale = (s) => db.prepare('INSERT INTO sales(ts,watcher,payer,amount,asset,tx,fact_n) VALUES(?,?,?,?,?,?,?)').run(new Date().toISOString(), s.watcher, s.payer, s.amount, s.asset, s.tx, s.fact_n);
+export const allSales = () => db.prepare('SELECT * FROM sales ORDER BY n DESC LIMIT 200').all();
+export { db };

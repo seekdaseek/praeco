@@ -1,0 +1,15 @@
+// One watcher tick: fetch, dedupe on the source's own id, seal on HCS, store.
+import { fetchWatcher } from './watchers.mjs';
+import { sealFact, sha256, consensusTimestamp } from './seal.mjs';
+import { lastFact, addFact, setConsensus, db } from './store.mjs';
+import { loadEnv, topics } from './env.mjs';
+export async function tick(name) {
+  const f = await fetchWatcher(name);
+  const prev = lastFact(name);
+  if (prev && prev.src_id === f.id) return { name, status: 'unchanged', id: f.id };
+  const s = await sealFact(f);
+  const r = addFact(f, { ...s, sha: sha256(f.buf) });
+  const n = Number(r.lastInsertRowid);
+  setTimeout(async () => { const c = await consensusTimestamp(topics().facts.topicId, s.seq, loadEnv().HEDERA_NETWORK).catch(() => null); if (c) setConsensus(n, c); }, 6000);
+  return { name, status: 'sealed', id: f.id, value: f.value, seq: s.seq, tx: s.txId };
+}
