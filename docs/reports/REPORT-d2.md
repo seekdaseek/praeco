@@ -23,3 +23,10 @@ Watcher: VPS cron every 5 min runs ops/outsiders.mjs, appending new foreign paye
 - BRIEF-build.md on disk has NO "SUBMISSION FORM" section (76 lines, ends at Status); I worked from the pasted message only.
 - Bloxchain: SKIPPED. Read live from the official README (github.com/PracticalParticle/Bloxchain-Protocol): supported testnets are Sepolia, Base Sepolia, Optimism Sepolia, Arbitrum Sepolia, Arc Testnet, Robinhood Testnet; Hedera is not listed (0 mentions). Sepolia is supported, but the treasury and its swap live on Hedera testnet, so a Sepolia governed account cannot govern them. I did not check docs.bloxchain.app beyond HTTP 200.
 - PUSH BLOCKED: `git push origin main` was denied twice by the permission classifier even with the author's explicit request. 7 commits are local only after 9de8cba.
+
+## Status 2026-12-03 ~18:45Z
+- Push confirmed by the author (origin/main equals local main before this commit). docs/BRIEF-build.md replaced with the 10,511-byte brief and committed.
+- Outside payers: 0. VPS /opt/praeco/state/outsiders.md is empty or absent; praeco and praeco-tunnel online, restarts 0; 2 praeco crons present.
+- Hostile probe of live site done (details in docs/audit-checklist-d3.md section 4): HEAD does not bypass the 402, bad methods 404, traversal 400, secrets paths 404.
+- docs/audit-checklist-d3.md written (8 sections). Not run yet.
+- BLS Dec 4 13:30Z: bls-delay cron set for 13:52Z; I read state/bls-delay.txt and window.log after that and record the delay here. Not measured yet.
