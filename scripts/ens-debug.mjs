@@ -1,0 +1,13 @@
+import { createPublicClient, http, namehash, toHex, stringToBytes, concat } from 'viem'; import { sepolia } from 'viem/chains'; import { readFileSync } from 'node:fs';
+const D = JSON.parse(readFileSync(new URL('../ens/deployment-sepolia.json', import.meta.url))).contracts; const st = JSON.parse(readFileSync(new URL('../ens/state.json', import.meta.url)));
+const c = createPublicClient({ chain: sepolia, transport: http('https://ethereum-sepolia-rpc.publicnode.com') });
+const dns = '0x06' + Buffer.from('praeco').toString('hex') + '03' + Buffer.from('eth').toString('hex') + '00';
+const t = async (label, p) => { try { console.log(label, await c.readContract(p)); } catch (e) { console.log(label, 'ERR', (e.shortMessage || e.message).slice(0, 120)); } };
+await t('ETHRegistry.findOwner', { address: D.ETHRegistry.address, abi: D.ETHRegistry.abi, functionName: 'findOwner', args: ['praeco'] });
+await t('ETHRegistry.getResolver', { address: D.ETHRegistry.address, abi: D.ETHRegistry.abi, functionName: 'getResolver', args: ['praeco'] });
+await t('ETHRegistry.findExpiry', { address: D.ETHRegistry.address, abi: D.ETHRegistry.abi, functionName: 'findExpiry', args: ['praeco'] });
+await t('UR.findOwner', { address: D.UniversalResolverV2.address, abi: D.UniversalResolverV2.abi, functionName: 'findOwner', args: [dns] });
+await t('UR.findResolver', { address: D.UniversalResolverV2.address, abi: D.UniversalResolverV2.abi, functionName: 'findResolver', args: [dns] });
+await t('PR.canModifyName', { address: D.PublicResolverV2.address, abi: D.PublicResolverV2.abi, functionName: 'canModifyName', args: [namehash('praeco.eth'), st.owner] });
+await t('PR.ROOT_REGISTRY', { address: D.PublicResolverV2.address, abi: D.PublicResolverV2.abi, functionName: 'ROOT_REGISTRY' });
+console.log('deployment RootRegistry', D.RootRegistry.address);

@@ -6,5 +6,11 @@
  "registerTx": "0xcaa9684a1411295db72c4b8a7b08da6d3104c5633566c32e22b1d99b5a87a758",
  "name": "praeco.eth",
  "owner": "0x2ed12553e38cF3Cf9ad3CE2b612dbb3ec5375929",
- "price": "7994534"
+ "price": "7994534",
+ "agentId": "11523",
+ "erc8004Tx": "0x30a8fe392e0300e0fae7d818bb3c4d1d1e1601f21e4d09e63479dae733fa0c51",
+ "erc8004Registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+ "resolverDeployTx": "0x32474510c193589229a9eb1ac5b0b27470620c3d9779b1c487ac3d435fb7a0e0",
+ "resolverProxy": "0x9AD481dE1c7c3f4691Acd4C722EB168AaA5D4F67",
+ "setResolverTx": "0x80ddf5a105f782431c482ad31c940561c374217c4c9bc41732c5d02e7406454c"
 }
