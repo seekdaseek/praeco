@@ -17,3 +17,9 @@ Watcher: VPS cron every 5 min runs ops/outsiders.mjs, appending new foreign paye
 - docs/video-script.md: about 3:30, intro under 20 s, max 4 bullets per slide, covers BLS seal, model swap on HashScan, ENS resolution, paid call. Two [FILL] values (BLS delay, outside payers). NOT recorded.
 - docs/partner-writeups.md: Hedera (one partner) and ENS, code-line links in the final public URL form (work only after the repo is public). Rating and comments are [AUTHOR] fields. Re-check line numbers after any later edit.
 - Commits made locally after the push of 9de8cba: logo and banner, tech stack, screenshots, script and write-ups. NOT pushed yet.
+
+## Submission form + Bloxchain, 2026-12-03 evening
+- docs/submission-form.md: short 99 chars (max 100), description 1114 and how-it-is-made 1504 (min 280), stack picks, AI-tools text from AI-USAGE.md. Dropdown labels are UNVERIFIED. Outside-payer count is a [FILL] for Dec 6.
+- BRIEF-build.md on disk has NO "SUBMISSION FORM" section (76 lines, ends at Status); I worked from the pasted message only.
+- Bloxchain: SKIPPED. Read live from the official README (github.com/PracticalParticle/Bloxchain-Protocol): supported testnets are Sepolia, Base Sepolia, Optimism Sepolia, Arbitrum Sepolia, Arc Testnet, Robinhood Testnet; Hedera is not listed (0 mentions). Sepolia is supported, but the treasury and its swap live on Hedera testnet, so a Sepolia governed account cannot govern them. I did not check docs.bloxchain.app beyond HTTP 200.
+- PUSH BLOCKED: `git push origin main` was denied twice by the permission classifier even with the author's explicit request. 7 commits are local only after 9de8cba.
