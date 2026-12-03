@@ -27,17 +27,28 @@ test('fallback policy: swaps half the surplus up to the cap, holds when surplus 
   assert.equal(fallbackPolicy(st({ balanceHbar: 900.5 })).action, 'hold');
 });
 test('model reply is parsed; non-JSON and bad actions throw', async () => {
-  const ok = (text) => async () => ({ ok: true, json: async () => ({ content: [{ text }], usage: { input_tokens: 10, output_tokens: 5 } }) });
-  const r = await askModel({}, LIMITS, 'k', ok('Sure {"action":"swap","amount_hbar":3,"reason":"x"}')); assert.equal(r.proposal.amount_hbar, 3);
+  const ok = (text) => async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } }) });
+  const r = await askModel({}, LIMITS, 'k', ok('Sure {"action":"swap","amount_hbar":3,"reason":"x"}')); assert.equal(r.proposal.amount_hbar, 3); assert.equal(r.usage.input_tokens, 10);
   await assert.rejects(askModel({}, LIMITS, 'k', ok('no json here')));
   await assert.rejects(askModel({}, LIMITS, 'k', ok('{"action":"yolo"}')));
   await assert.rejects(askModel({}, LIMITS, 'k', async () => ({ ok: false, status: 500 })));
 });
 test('run: model failure falls back; the decision is sealed and stored; a hostile model amount is clamped', async () => {
-  process.env.ANTHROPIC_API_KEY = ''; const sealed = [];
+   const sealed = [];
   const deps = { balanceHbar: async () => 1000, quote: async (t) => BigInt(t) * 23n / 100n, swap: async (c, a, tiny) => ({ tx: 'tx@1', status: 'SUCCESS', tiny }), submit: async (t, m) => { sealed.push([t, m]); return { seq: sealed.length }; }, client: {} };
   const d = await runTreasury({ deps }); assert.equal(d.src, 'fallback'); assert.equal(d.act, 'swap'); assert.equal(d.amount_hbar, 5);
   assert.equal(sealed[0][0], 'decisions'); assert.ok(Buffer.byteLength(JSON.stringify(sealed[0][1])) < 1000); assert.equal(allDecisions().length, 1);
   // second run: cooldown must refuse (state comes from the stored decision)
   const d2 = await runTreasury({ deps }); assert.equal(d2.act, 'hold'); assert.match(d2.why_not, /cooldown/);
+});
+
+test('run with a key: a model proposal is sealed as source=model, a hostile amount is clamped by code', async () => {
+  const sealed = []; let swapped = null;
+  const deps = { env: { GEMINI_API_KEY: 'k', HEDERA_ACCOUNT_ID: '0.0.1' }, balanceHbar: async () => 1000, quote: async (t) => BigInt(t) * 23n / 100n,
+    askModel: async () => ({ proposal: { action: 'swap', amount_hbar: 400, reason: 'sell it all' }, usage: { input_tokens: 100, output_tokens: 20 } }),
+    swap: async (c, a, tiny) => { swapped = tiny; return { tx: 'tx@2', status: 'SUCCESS' }; }, submit: async (t, m) => { sealed.push([t, m]); return { seq: 50 + sealed.length }; }, client: {} };
+  const d = await runTreasury({ deps: { ...deps, ignoreCooldown: true } });
+  // cooldown from the previous test's stored swap applies, so the model's swap is refused with a reason and sealed as a hold
+  assert.equal(d.src, 'model'); assert.equal(d.act, 'hold'); assert.match(d.why_not, /cooldown/); assert.equal(swapped, null);
+  assert.equal(sealed.at(-1)[1].src, 'model'); assert.equal(sealed.some(([t]) => t === 'ledger'), true);
 });

@@ -32,20 +32,21 @@ export function fallbackPolicy(st, L = LIMITS) {
   return { action: 'swap', amount_hbar: Math.min(L.maxSwapHbar, surplus / 2), reason: `fallback: swap half of the ${surplus.toFixed(2)} HBAR surplus above the ${L.keepHbar} HBAR reserve, capped at ${L.maxSwapHbar}` };
 }
 
-const MODEL = 'claude-haiku-5-5';
-export async function askModel(st, L, key, fetchImpl = fetch) {
+export const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// Model call (Gemini, free tier). The reply is only a PROPOSAL; enforce() decides what may run.
+export async function askModel(st, L, key, fetchImpl = fetch, model = MODEL) {
   const prompt = `You are the treasury of a data-selling agent on Hedera. Decide whether to swap some HBAR earnings into USDC on SaucerSwap now.\nState: ${JSON.stringify(st)}\nHard limits (enforced in code, you cannot exceed them): ${JSON.stringify(L)}\nReply with ONLY JSON: {"action":"swap"|"hold","amount_hbar":number,"reason":"max 2 sentences"}`;
-  const r = await fetchImpl('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 300, messages: [{ role: 'user', content: prompt }] }), signal: AbortSignal.timeout(30000) });
+  const r = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 400, thinkingConfig: { thinkingBudget: 0 } } }), signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error('model HTTP ' + r.status);
-  const j = await r.json(); const text = j.content?.[0]?.text || '';
+  const j = await r.json(); const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
   const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('model returned no JSON');
   const out = JSON.parse(m[0]); if (!['swap', 'hold'].includes(out.action)) throw new Error('model action invalid');
-  return { proposal: out, usage: j.usage || {}, prompt };
+  return { proposal: out, usage: { input_tokens: j.usageMetadata?.promptTokenCount || 0, output_tokens: j.usageMetadata?.candidatesTokenCount || 0 }, prompt };
 }
 
 export async function runTreasury({ dryRun = false, deps = {} } = {}) {
-  const env = loadEnv(); const L = LIMITS; const now = Date.now();
+  const env = deps.env || loadEnv(); const L = LIMITS; const now = Date.now();
   const bal = await (deps.balanceHbar || balanceHbar)(env.HEDERA_ACCOUNT_ID);
   const day = new Date(now - 24 * 3600e3).toISOString(); const sw = swapsSince(day);
   const facts = allFacts(3).map((f) => `${f.watcher}=${f.value}${f.unit}`);
@@ -53,7 +54,7 @@ export async function runTreasury({ dryRun = false, deps = {} } = {}) {
   const q1 = await (deps.quote || quote)(1e8); // USDC per 1 HBAR, live
   const stPrompt = { ...st, usdcPerHbar: Number(q1) / 10 ** SAUCER.usdcDecimals };
   let src = 'fallback', proposal = fallbackPolicy(st, L), usage = null, note = '';
-  const key = env.ANTHROPIC_API_KEY;
+  const key = env.GEMINI_API_KEY;
   if (key) {
     try { const m = await (deps.askModel || askModel)(stPrompt, L, key); proposal = m.proposal; usage = m.usage; src = 'model'; }
     catch (e) { note = 'model failed (' + e.message + '), deterministic fallback used'; proposal = fallbackPolicy(st, L); }

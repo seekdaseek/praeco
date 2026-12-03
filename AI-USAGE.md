@@ -16,4 +16,6 @@ All code in `src/`, `scripts/`, `test/` was written from scratch inside the hack
 | 2026-12-03 | Created the Hedera testnet account 0.0.10386821 on the Hedera portal and wrote its credentials into `.env`. |
 | 2026-12-03 | Decided the public hostname praeco.ochinimus.app and instructed the VPS deploy. |
 | 2026-12-03 | Decided the rules for this build (docs/pastes/2026-12-03-rules-and-prize-gaps.md): own-account payments, model-decided swap inside hard limits, public page, README scope. |
+| 2026-12-03 19:50 (Chisinau) | Decided: (1) paid input by BOTH routes: time-boxed work on the Blocky402 demo-shop executor format, plus a Discord barter offer he posts himself; (2) the treasury model is Gemini (free-tier project key, he created and stored it); (3) swap limits kept as proposed (keep 900 HBAR, 1-5 HBAR per swap, 3 per day, 30 min cooldown, 2% slippage); (4) prices kept (0.05 HBAR fresh, 0.01 HBAR stale, 10 min); (5) sources kept (Kaub, NYC, BLS) plus one local-language source if under 90 min. |
+| 2026-12-03 ~19:15 (Chisinau) | Created a free BLS API key and a Gemini key and put both in the VPS .env; funded the agent's ENS address with 0.05 Sepolia ETH; said GO for ENS registration. |
 | open | Product decisions still to be made by the author are listed in REPORT-d1.md; entries land here when made. |
