@@ -1,0 +1,8 @@
+# REPORT D1 — 2026-12-03 ~17:35Z (testnet)
+- Deployed: VPS /opt/praeco, PM2 `praeco` (:3045) + `praeco-tunnel` (named tunnel praeco 47aecf1f…, /root/.cloudflared/praeco.yml), pm2 delete+start+save, MemAvailable 1,628 MB at deploy. cert.pem was present.
+- Outside check: https://praeco.ochinimus.app/fact/* returns 402; a paid call from the Mac over the public URL returned 200; /ledger shows 2 sales, both own QA wallet (ownWallet=true), so outside revenue is still 0.
+- Trap hit: `cloudflared tunnel route dns <name>` pointed the CNAME at the wrong tunnel (solquest-api id) and gave 404/200 flapping; fixed with the tunnel UUID, stable at 402 x6.
+- BLS: bls.gov schedule (read in your Brave) says November 2026 Employment Situation = Dec 4 2026 08:30 ET = 13:30Z. bls.gov and download.bls.gov return 403 to scripts; only api.bls.gov works and is capped ~25 requests/day per IP keyless (measured: 21 ok then refused). So the BLS watcher now polls only 13:29:55-13:50Z on Dec 4: 6 polls 5 s apart, then every 20 s. Within 60 s of release is NOT guaranteed keyless and the API's own lag is UNTESTED.
+- NEEDS YOU: register a free BLS key (data.bls.gov/registrationEngine, 500/day), put BLS_API_KEY=… in /opt/praeco/.env, then pm2 delete+start; the watcher then polls every 2 s.
+- Tests: `npm test`, 7 pass (sealing, parsers, dedupe, budget/window, 402 pricing, free routes, ledger). README has the buyer snippet (the snippet itself runs as scripts/buy.mjs; the README copy was not re-run verbatim).
+- Not done: ENS (waits for your Sepolia ETH confirmation on 0x2ed1…5929), SaucerSwap, decisions topic, outside payers, mainnet, Discord post. Repo: 7 commits, not pushed.

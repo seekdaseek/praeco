@@ -1,5 +1,19 @@
-# AI usage
+# AI usage and human contributions
 
-This project is built with Claude Code (Anthropic) as a coding assistant, directed by the human author.
-Specs and briefs given to the assistant are in `docs/`. AI attribution lives here, not in git trailers.
-All claims in the README are either run/fetched or marked UNTESTED.
+Rules followed (from the author's message of 2026-12-03, `docs/pastes/`): no code copied from earlier projects; AI-generated files and human contributions listed with dates; all specs, briefs, pastes and reports committed.
+
+## Code provenance
+All code in `src/`, `scripts/`, `test/` was written from scratch inside the hackathon window (repo initialised 2026-12-03 after 17:00Z) by Claude Code (Anthropic model, desktop app), directed by the author. No file was copied from earlier projects. The Delphi source-watcher project was used only as know-how (which sources exist); no file was reused. Third-party libraries are installed from npm (`@hashgraph/sdk`, `@x402/*`, `viem`, `express`, `ethers`) and their code is not vendored.
+
+## AI-generated files (Claude Code)
+`src/*.mjs`, `scripts/*.mjs`, `test/*.test.mjs`, `README.md`, `package.json`, this file, and the status reports in `docs/reports/`. `docs/BRIEF-build.md` and `docs/PLAN.md` were also drafted by earlier Claude sessions from event pages the author read, then accepted by the author.
+
+## Human contributions (author, GitHub seekdaseek)
+| Date | Contribution |
+|---|---|
+| 2026-12-01 | Chose to drop the lending-guardian idea and go with "facts before the headline" (recorded in docs/PLAN.md). |
+| 2026-12-02 | Confirmed attendance, paid the stake, claimed the Hacker Pack, connected Discord; selected the Building from Scratch track. |
+| 2026-12-03 | Created the Hedera testnet account 0.0.10386821 on the Hedera portal and wrote its credentials into `.env`. |
+| 2026-12-03 | Decided the public hostname praeco.ochinimus.app and instructed the VPS deploy. |
+| 2026-12-03 | Decided the rules for this build (docs/pastes/2026-12-03-rules-and-prize-gaps.md): own-account payments, model-decided swap inside hard limits, public page, README scope. |
+| open | Product decisions still to be made by the author are listed in REPORT-d1.md; entries land here when made. |
