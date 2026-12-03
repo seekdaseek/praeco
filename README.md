@@ -4,7 +4,7 @@ An agent with its own Hedera account. It watches primary sources, seals each new
 
 Status: **testnet** (account 0.0.10386821). Built for ETHGlobal Agentic Markets, Building from Scratch. Specs and AI attribution: `docs/`, `AI-USAGE.md`.
 
-## What runs (each line was executed)
+## What runs (each line was executed on testnet)
 - Watchers: Rhine level at Kaub (WSV), Central Park temperature (NWS), US unemployment rate (BLS, polled only in release windows: the BLS API allows ~25 keyless requests per day per IP).
 - Seal: message = source URL, id, value, sha256 of the fetched document, fetch time, on topic `0.0.11716279`.
 - Sell: `GET /fact/<watcher>` answers 402. Price: 0.05 HBAR if the value was fetched under 10 minutes ago, else 0.01 HBAR.
@@ -34,8 +34,21 @@ console.log(res.status, await res.text());
 ```
 Items: `kaub-rhine-level`, `nyc-central-park-temp`, `us-unemployment-rate`. The response carries the value, the document sha256 and the HCS topic/sequence to check on HashScan.
 
+## Setup
+```bash
+git clone https://github.com/seekdaseek/praeco && cd praeco && npm ci
+cp /dev/null .env && chmod 600 .env   # then fill: HEDERA_NETWORK=testnet HEDERA_ACCOUNT_ID=0.0.x HEDERA_PRIVATE_KEY=<ecdsa hex>
+node scripts/create-topics.mjs         # creates the facts, ledger, decisions HCS topics -> topics.json
+node src/server.mjs                    # watchers + x402 server on :3045 + treasury timer
+npm test                               # 15 tests: sealing, dedupe, 402 pricing, ledger, limits, fallback, page
+```
+Optional: `ANTHROPIC_API_KEY` (model-proposed treasury decisions), `BLS_API_KEY` (fast BLS polling), `TREASURY_HOURS` (default 6, 0 disables).
+
 ## Architecture
-`src/watchers.mjs` (fetch + deterministic parse) -> `src/tick.mjs` (dedupe on the source's own id, seal) -> `src/seal.mjs` (HCS) -> `src/store.mjs` (SQLite) -> `src/app.mjs` (Express + x402 paywall, ledger hook). `src/server.mjs` runs it. Tests: `npm test` (7 pass).
+`src/watchers.mjs` (fetch + deterministic parse) -> `src/tick.mjs` (dedupe on the source's own id, seal) -> `src/seal.mjs` (HCS) -> `src/store.mjs` (SQLite) -> `src/app.mjs` (Express, x402 paywall, public page `/`, `/api/overview`, ledger hook) . `src/treasury.mjs` + `src/saucer.mjs` (SaucerSwap V2 testnet), `src/inputs.mjs` (paid inputs), `src/ledger.mjs` (costs). `src/server.mjs` runs it all.
+
+## How the agent decides (treasury)
+Every 6 hours `runTreasury()` builds a state (HBAR balance, swaps in the last 24 h, last swap time, latest facts, live SaucerSwap quote) and asks a model (Claude, `claude-haiku-5-5`) for `{action, amount_hbar, reason}`. The proposal is never trusted: `enforce()` in code clamps or refuses it against hard limits (`LIMITS` in `src/treasury.mjs`: HBAR reserve to keep, min/max per swap, swaps per day, cooldown, 2% slippage floor on the QuoterV2 quote, one pool, one router). If the model is unavailable, returns junk, or no key is set, a deterministic policy (swap half the surplus above the reserve, capped) is used and the decision says `fallback`. The decision, the reason (text plus its sha256), the limits id and the swap tx are sealed on the decisions topic `0.0.11716281`; inference tokens are booked as a cost on the ledger topic. Executed once on testnet: 5 HBAR -> 11.719013 USDC (decisions topic sequence 1). The model path itself is **UNTESTED against the live API** (no key set so far, covered by mocks in `test/treasury.test.mjs`); the swap above was decided by the deterministic fallback.
 
 ## Economic model
-Revenue: per-call HBAR. Costs: Hedera fees per sealed fact and per ledger entry (paid by the agent account), VPS. Model inference and paid inputs, the SaucerSwap treasury swap, and the decisions topic (`0.0.11716281`): **not built yet (UNTESTED / absent)**. Revenue from payers other than the operator: **none so far**.
+Revenue: per-call HBAR (0.05 fresh, 0.01 stale). Costs, all booked on the ledger topic: inference tokens, paid inputs (spend-capped, seller allowlist; **no third-party input purchased yet**, the only live Hedera-testnet seller found demands a smart-contract executor authorization), Hedera fees (not yet itemised). Treasury: surplus HBAR above a reserve is swapped to USDC on SaucerSwap. Revenue from payers other than the operator: **none so far** (the page shows this live).
