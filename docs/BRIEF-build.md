@@ -50,6 +50,13 @@ D3 Dec 6 by 12:00Z: Claude's professional audit (rules re-read live, fresh clone
 - Judging criteria (async round): Technicality, Originality, Practicality (usable today), Usability (UI/UX/DX), WOW factor. Give buyers a simple web page that shows the sealed facts, the HashScan links and the ledger live: that is the UX and WOW.
 - Deadline Sun Dec 6 12:00 EST = 19:00 Chisinau = 17:00Z. Late not accepted.
 
+## SUBMISSION FORM (project "praeco" created Dec 3 ~18:39Z, read live)
+- Details: demo link, short description max 100 chars, description min 280 chars, "How it's made" min 280 chars, GitHub repos (must be public).
+- Images: logo square (512x512 is fine), cover 16:9 (1600x900 is fine), screenshots minimum 3.
+- Tech stack: multiselects for Ethereum dev tools, networks, languages, web frameworks, databases, design tools, other tech; plus a free-text "how AI tools were used" field (use AI-USAGE.md).
+- Track & prizes: submission type "Partner Prizes only"; up to 3 partners; prize selection opens later.
+- Optional 3rd partner, NEW on the prizes page: ParticleCS / Bloxchain Protocol, "Best Governed Agentic App" $1,000/$500/$250. Needs @bloxchain/contracts + @bloxchain/sdk with official deployment addresses, at least one governed Account on an officially supported network, public repo with tx links, and the 2-4 min video showing BOTH an allowed and a rejected action enforced on-chain, plus their feedback form. Our treasury guardrails fit the theme. Only do it if Bloxchain supports Hedera testnet or Sepolia AND it fits in 3 hours; otherwise skip.
+
 ## Standing rules
 - Commits authored as seekdaseek only, never --no-verify, no Co-Authored-By trailers. ETHGlobal requires AI attribution and specs in the repo: put this brief and an AI-USAGE.md in the repo instead of commit trailers.
 - Commit through the window, no single big commit.
