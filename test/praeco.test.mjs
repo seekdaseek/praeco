@@ -100,7 +100,7 @@ test('public page and overview: no sold values leak, topics and counts present',
   const app = createApp(env, { facilitator: stubFac }); const srv = app.listen(0, '127.0.0.1'); await new Promise((r) => srv.once('listening', r));
   const base = `http://127.0.0.1:${srv.address().port}`;
   try {
-    const page = await fetch(base + '/'); assert.equal(page.status, 200); assert.match(await page.text(), /hashscan\.io/);
+    const page = await fetch(base + '/'); assert.equal(page.status, 200); const body = await page.text(); assert.match(body, /hashscan\.io/); assert.match(body, /wrapFetchWithPayment/); assert.match(body, /fact\/\$\{process\.argv\[2\]\}/);
     const o = await (await fetch(base + '/api/overview')).json();
     assert.ok(o.topics.facts && o.topics.ledger && o.topics.decisions); assert.ok(o.facts.every((f) => !('value' in f)));
     assert.equal(typeof o.counts.outsidePayers, 'number');

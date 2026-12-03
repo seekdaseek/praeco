@@ -39,6 +39,17 @@ D1 Dec 4: 3 watchers ported (pick sources with releases Dec 4-6, check calendars
 D2 Dec 5: treasury swap on SaucerSwap with limits, ledger topic, ENS text records, buyer snippet, outside-payer push. Mainnet only if testnet path is green and he says yes (he has near-zero funds: HBAR for mainnet must be minimal).
 D3 Dec 6 by 12:00Z: Claude's professional audit (rules re-read live, fresh clone, tests, hostile inputs, live endpoints, ledger vs HashScan), then video in HIS voice 2-4 min (max 5 for Hedera), then the five assets (logo, banner, 3 screenshots, video, tech stack) and per-partner fields: write-up, link to the exact code line, rating, feedback.
 
+## BINDING EVENT RULES (read live Dec 3 ~17:40Z, ethglobal.com/events/agenticmarkets/info/details)
+- From Scratch: all project work starts after the hackathon start. "Any prior project-specific code, designs, or assets are not allowed" unless public libraries or starter kits. Do NOT copy any file from the delphi miner or AgentFeed. Know-how only.
+- Version control through the event; large single commits or missing history may be disqualified.
+- Repo must show the work was done in-window and clearly separate new vs reused (libraries, starter kits).
+- AI: attribution required (which files/parts were AI-generated or assisted). "Submissions that rely entirely on AI without meaningful contributions from team members may not be eligible for partner prizes." So AI-USAGE.md must list HIS real contributions with dates: product direction, the source choices, pricing, the Hedera/ENS/portal setup, reviews and decisions he made, the Discord outreach, the video. Ask him to make the real calls (prices, which sources, the swap limits) and record them as his.
+- Spec-driven workflow: include ALL spec files, prompts and planning artifacts in the repo (this brief, PLAN.md, every paste he sent, every REPORT).
+- Video: 2 to 4 minutes, hard limit (upload fails otherwise; the Hedera 5-min line is overridden). At least 720p. His own voice, NO text-to-speech or AI voiceover, not recorded on a phone, not sped up, no music-with-captions instead of talking. Intro under 20 s. Max 4 bullets per slide.
+- Submission: choose "Partner Prizes Only" (no live judging call). Up to 3 partners; Hedera counts as 1 even with both tracks. Per partner: how we used their tools, feedback, comments.
+- Judging criteria (async round): Technicality, Originality, Practicality (usable today), Usability (UI/UX/DX), WOW factor. Give buyers a simple web page that shows the sealed facts, the HashScan links and the ledger live: that is the UX and WOW.
+- Deadline Sun Dec 6 12:00 EST = 19:00 Chisinau = 17:00Z. Late not accepted.
+
 ## Standing rules
 - Commits authored as seekdaseek only, never --no-verify, no Co-Authored-By trailers. ETHGlobal requires AI attribution and specs in the repo: put this brief and an AI-USAGE.md in the repo instead of commit trailers.
 - Commit through the window, no single big commit.
@@ -49,4 +60,9 @@ D3 Dec 6 by 12:00Z: Claude's professional audit (rules re-read live, fresh clone
 
 ## Status
 - Dec 2 07:10Z, read live on his dashboard: "You are fully confirmed to attend this event!" Stake done. Hacker Pack claimed, Discord connected.
-- Track: Building from Scratch (reasoning above). If the dashboard or prize page shows otherwise when he selects it, stop and report before code.
+- Track: Building from Scratch, SELECTED and verified by Claude on his dashboard Dec 3 18:58 Chisinau (survives reload).
+- Hedera testnet, read on portal.hedera.com Dec 3 ~17:05Z: agent account 0.0.10386821, key type ECDSA (not ED25519, set HEDERA_KEY_TYPE=ECDSA), EVM 0xc1964db9fba9156d8c2339a96eb00a6fe57c943c, ~979 test HBAR. A second account 0.0.10387590 (~1,000 HBAR) exists: use it ONLY as a test buyer, never count it as revenue (his own wallet).
+- .env in praeco/ holds HEDERA_NETWORK, HEDERA_ACCOUNT_ID, HEDERA_KEY_TYPE, HEDERA_PRIVATE_KEY, written by him from his terminal. Verify by length only.
+- ENS: generate a fresh agent EOA, key into .env (mode 600), print only the address; he funds it with Sepolia ETH from the Google Cloud faucet; register the name only after funds land and he says go. Never use his personal wallets.
+- Commit identity in this repo: 290621456+seekdaseek@users.noreply.github.com (repo-local), name seekdaseek.
+- The brief file's mtime 18:30 Chisinau = 16:30Z is local time; it is a planning doc, not project code. Fine. If the dashboard or prize page shows otherwise when he selects it, stop and report before code.

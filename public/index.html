@@ -15,7 +15,21 @@ tr:last-child td{border-bottom:0}a{color:var(--acc);text-decoration:none}a:hover
 <h2>Latest sealed facts <small class="tag">values are for sale; the proof is public</small></h2><div class="card"><table id="facts"></table></div>
 <h2>Ledger: revenue and costs</h2><div class="card"><table id="ledger"></table></div>
 <h2>Treasury decisions</h2><div class="card"><table id="dec"></table></div>
-<h2>Buy a fact</h2><p class="sub">Endpoints <code>/fact/&lt;item&gt;</code> answer HTTP 402 (x402, HBAR via Blocky402). Catalog: <a href="/catalog">/catalog</a>. Buyer snippet and economics are in the <a href="https://github.com/seekdaseek/praeco">README</a>.</p>
+<h2>Buy a fact in 2 minutes <small class="tag">Hedera testnet, HBAR</small></h2>
+<p class="sub">Items: <code>kaub-rhine-level</code>, <code>nyc-central-park-temp</code>, <code>us-unemployment-rate</code>, <code>brazil-ipca-monthly</code>. Price 0.05 HBAR if fetched under 10 minutes ago, else 0.01. Install: <code>npm i @x402/core @x402/fetch @x402/hedera @hiero-ledger/sdk</code>. Needs a funded testnet account with an ECDSA key. <a href="/catalog">/catalog</a> &middot; <a href="/.well-known/agent-card.json">agent card</a> &middot; ENS <code>praeco.eth</code> (Sepolia) &middot; <a href="https://github.com/seekdaseek/praeco">source</a></p>
+<div class="card"><pre id="snip" style="margin:10px 0;white-space:pre;overflow-x:auto;font-size:12px">// buy.mjs  — BUYER_ID=0.0.x BUYER_KEY=&lt;ecdsa hex&gt; node buy.mjs kaub-rhine-level
+import { x402Client } from &#x27;@x402/core/client&#x27;;
+import { wrapFetchWithPayment } from &#x27;@x402/fetch&#x27;;
+import { createClientHederaSigner } from &#x27;@x402/hedera&#x27;;
+import { ExactHederaScheme } from &#x27;@x402/hedera/exact/client&#x27;;
+import { PrivateKey } from &#x27;@hiero-ledger/sdk&#x27;;
+const signer = createClientHederaSigner(process.env.BUYER_ID,
+  PrivateKey.fromStringECDSA(process.env.BUYER_KEY.replace(/^0x/, &#x27;&#x27;)), { network: &#x27;hedera:testnet&#x27; });
+// HBAR is not a default asset: allow it explicitly, capped at 0.5 HBAR per payment.
+const client = x402Client.fromConfig({ schemes: [{ network: &#x27;hedera:testnet&#x27;, client: new ExactHederaScheme(signer) }],
+  spendControls: { allowedAssets: [{ network: &#x27;hedera:testnet&#x27;, asset: &#x27;0.0.0&#x27;, maxAmountPerPayment: &#x27;50000000&#x27; }] } });
+const res = await wrapFetchWithPayment(fetch, client)(`https://praeco.ochinimus.app/fact/${process.argv[2]}`);
+console.log(res.status, await res.text());</pre></div>
 </main><script>
 const hs=(net,kind,id)=>`https://hashscan.io/${net}/${kind}/${id}`;
 const txid=(t)=>t?t.replace('@','-').replace(/\.(\d+)$/,'-$1'):null;
