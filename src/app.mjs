@@ -25,7 +25,7 @@ export async function recordSale(ctx, { own, submit = hcsSubmit }) {
 export function createApp(env, { facilitator, submit } = {}) {
 const NET = `hedera:${env.HEDERA_NETWORK}`;
 const FAC = env.HEDERA_NETWORK === 'mainnet' ? 'https://api.blocky402.com' : 'https://api.testnet.blocky402.com';
-const OWN = new Set([env.HEDERA_ACCOUNT_ID, env.QA_BUYER_ID].filter(Boolean));
+const OWN = new Set([env.HEDERA_ACCOUNT_ID, env.QA_BUYER_ID, ...String(env.OWN_ACCOUNTS || '').split(',').map((x) => x.trim())].filter(Boolean)); // the author's own wallets never count as revenue
 const rs = new x402ResourceServer(facilitator || new HTTPFacilitatorClient({ url: FAC })).register('hedera:*', new ExactHederaScheme({ defaultAssets: {} }));
 rs.onAfterSettle((ctx) => recordSale(ctx, { own: OWN, submit }).catch((e) => console.error('ledger', e.message)));
 const routes = {};

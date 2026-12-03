@@ -1,4 +1,5 @@
 import { loadEnv } from './env.mjs';
+import { appendFileSync } from 'node:fs';
 import { WATCHERS, inWindow, todayCount } from './watchers.mjs';
 import { tick } from './tick.mjs';
 import { createApp } from './app.mjs';
@@ -10,7 +11,7 @@ createApp(env).listen(PORT, '127.0.0.1', () => console.log('praeco listening', P
 for (const [n, w] of Object.entries(WATCHERS)) {
   const run = () => tick(n).then((r) => r.status === 'sealed' && console.log(JSON.stringify(r))).catch((e) => console.error(n, e.message));
   if (w.windows) { // release-window polling only, paced by the day's request count
-    const loop = async () => { if (inWindow(w)) await run(); setTimeout(loop, inWindow(w) ? w.pace(todayCount(n), !!process.env.BLS_API_KEY) : 1000); };
+    const loop = async () => { if (inWindow(w)) { const t0 = Date.now(); await tick(n).then((r) => appendFileSync(new URL('../state/window.log', import.meta.url), `${new Date(t0).toISOString()} ${n} ${r.status} ${r.id || ''} ${r.seq ?? ''}\n`)).catch((e) => appendFileSync(new URL('../state/window.log', import.meta.url), `${new Date(t0).toISOString()} ${n} error ${e.message}\n`)); } setTimeout(loop, inWindow(w) ? w.pace(todayCount(n), !!process.env.BLS_API_KEY) : 1000); };
     loop();
   }
   else { run(); setInterval(run, w.everyMs); }
