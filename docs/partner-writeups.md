@@ -32,7 +32,7 @@ How we used it:
 - Live demo: https://praeco.ochinimus.app (page links the ENS name, agent card and catalog). Registration tx 0xcaa9684a1411295db72c4b8a7b08da6d3104c5633566c32e22b1d99b5a87a758.
 
 Feedback (from what we hit):
-- ENSv2 Sepolia docs did not cover the resolver step: the registrar accepts a resolver, but the shared PublicResolverV2 refused our name (canModifyName false). We found the per-account PermissionedResolver by reading contracts-v2.
+- The resolver step was the surprise: the registrar accepts a resolver, but the shared PublicResolverV2 refused our name (canModifyName false). We found the per-account PermissionedResolver by reading the contracts-v2 source (we did not look for a doc page that covers it).
 - Batch multicall on the PermissionedResolver reverted for us; individual transactions worked. The first write needs a high gas limit (800k ran out, 2.5M worked).
 - Registration fee is paid in a mintable test USDC, which is convenient for agents once you know it.
 - ENSIP-31 payment-preference needs ERC-7930 encoding; there was no helper, we wrote one (scripts/ens-records.mjs:11).

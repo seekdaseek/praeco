@@ -11,3 +11,9 @@ Watcher: VPS cron every 5 min runs ops/outsiders.mjs, appending new foreign paye
 ## BLS Dec 4 13:30Z delay check
 - The server logs every in-window poll to state/window.log; a cron at 13:52Z Dec 4 writes state/bls-delay.txt (ops/bls-delay.mjs: first sighting, HCS consensus time, delay vs 13:30:00Z). Not measured yet.
 - Page buyer snippet: live on https://praeco.ochinimus.app (run verbatim against the live site with the QA buyer first: 200).
+
+## D2 prep, 2026-12-03 ~20:40 Chisinau
+- Assets in assets/: logo.svg + logo.png (512x512), banner.html + banner.png (1600x900), screenshot-1-facts.png, screenshot-2-ledger-decisions.png, screenshot-3-buy-snippet.png (taken from the live page, 1040 px wide crops), tech-stack.md. Dimension requirements of the ETHGlobal form are UNVERIFIED; I chose these sizes. Retake the screenshots on Dec 6 so they show the BLS row and any outside payer.
+- docs/video-script.md: about 3:30, intro under 20 s, max 4 bullets per slide, covers BLS seal, model swap on HashScan, ENS resolution, paid call. Two [FILL] values (BLS delay, outside payers). NOT recorded.
+- docs/partner-writeups.md: Hedera (one partner) and ENS, code-line links in the final public URL form (work only after the repo is public). Rating and comments are [AUTHOR] fields. Re-check line numbers after any later edit.
+- Commits made locally after the push of 9de8cba: logo and banner, tech stack, screenshots, script and write-ups. NOT pushed yet.
