@@ -1,0 +1,13 @@
+# REPORT D2 — started 2026-12-03 ~18:30Z (testnet)
+## Outside payers (payers that are not the author's wallets)
+Watcher: VPS cron every 5 min runs ops/outsiders.mjs, appending new foreign payers to /opt/praeco/state/outsiders.md with a HashScan link; I copy them here when I check. Own wallets excluded: 0.0.10386821, QA 0.0.11716305, 0.0.10387590.
+- As of 18:30Z: 0 outside payers, 3 sales (all QA wallet). Discord offer posted by the author at 20:20 Chisinau (= 18:20Z).
+(entries below, one per payment: time, payer, item, amount, HashScan link)
+
+## Repo visibility
+- Public for about one minute at ~18:22Z (I acted on the earlier "make public now"; the later message said private until Dec 6). Set back to PRIVATE at 18:23Z; unauthenticated web and API return 404 afterwards. History was scanned before: no keys, no legal name, no gmail/proton. Anyone who cloned in that minute keeps a copy. Make public only on Dec 6 after the audit.
+- The last local commits are NOT pushed (a push command was blocked by the permission classifier); origin/main is at the earlier push.
+
+## BLS Dec 4 13:30Z delay check
+- The server logs every in-window poll to state/window.log; a cron at 13:52Z Dec 4 writes state/bls-delay.txt (ops/bls-delay.mjs: first sighting, HCS consensus time, delay vs 13:30:00Z). Not measured yet.
+- Page buyer snippet: live on https://praeco.ochinimus.app (run verbatim against the live site with the QA buyer first: 200).
