@@ -1,0 +1,79 @@
+// Treasury: one decision per run. A model proposes; hard limits (code, not prompt) decide what may execute; a deterministic policy is the fallback.
+import { createHash } from 'node:crypto';
+import { Client, PrivateKey } from '@hashgraph/sdk';
+import { quote, balanceHbar, swapHbarForUsdc, SAUCER } from './saucer.mjs';
+import { submit as hcsSubmit } from './seal.mjs';
+import { recordCost } from './ledger.mjs';
+import { addDecision, swapsSince, allFacts } from './store.mjs';
+import { loadEnv } from './env.mjs';
+
+// HARD LIMITS. Defaults are placeholders until the author sets them (see REPORT-d1.md).
+export const LIMITS = { keepHbar: 900, minSwapHbar: 1, maxSwapHbar: 5, maxSwapsPerDay: 3, cooldownMin: 30, maxSlippagePct: 2, pool: 'WHBAR/USDC fee 3000 on SaucerSwap V2 testnet', router: SAUCER.router };
+export const limitsId = (l = LIMITS) => createHash('sha256').update(JSON.stringify(l)).digest('hex').slice(0, 12);
+
+// Pure: what may execute, given a proposal and the state. Returns the clamped amount or the reasons it is refused.
+export function enforce(proposal, st, L = LIMITS) {
+  const why = [];
+  if (proposal.action !== 'swap') return { ok: false, amount: 0, why: ['action is hold'] };
+  let a = Number(proposal.amount_hbar);
+  if (!Number.isFinite(a) || a <= 0) return { ok: false, amount: 0, why: ['amount invalid'] };
+  a = Math.min(a, L.maxSwapHbar, Math.max(0, st.balanceHbar - L.keepHbar));
+  if (a < L.minSwapHbar) why.push(`amount ${a.toFixed(2)} under minimum ${L.minSwapHbar} (balance ${st.balanceHbar.toFixed(2)}, keep ${L.keepHbar})`);
+  if (st.swapsToday >= L.maxSwapsPerDay) why.push(`daily swap cap ${L.maxSwapsPerDay} reached`);
+  if (st.lastSwapMs != null && st.nowMs - st.lastSwapMs < L.cooldownMin * 60e3) why.push(`cooldown ${L.cooldownMin} min`);
+  return why.length ? { ok: false, amount: 0, why } : { ok: true, amount: Math.floor(a * 1e8) / 1e8, why: [] };
+}
+export const minOut = (quoteOut, L = LIMITS) => (BigInt(quoteOut) * BigInt(Math.round((100 - L.maxSlippagePct) * 100))) / 10000n;
+
+// Deterministic fallback: swap half of the surplus above the reserve, up to the cap.
+export function fallbackPolicy(st, L = LIMITS) {
+  const surplus = st.balanceHbar - L.keepHbar;
+  if (surplus < L.minSwapHbar) return { action: 'hold', reason: `fallback: surplus ${surplus.toFixed(2)} HBAR under the ${L.minSwapHbar} minimum` };
+  return { action: 'swap', amount_hbar: Math.min(L.maxSwapHbar, surplus / 2), reason: `fallback: swap half of the ${surplus.toFixed(2)} HBAR surplus above the ${L.keepHbar} HBAR reserve, capped at ${L.maxSwapHbar}` };
+}
+
+const MODEL = 'claude-haiku-5-5';
+export async function askModel(st, L, key, fetchImpl = fetch) {
+  const prompt = `You are the treasury of a data-selling agent on Hedera. Decide whether to swap some HBAR earnings into USDC on SaucerSwap now.\nState: ${JSON.stringify(st)}\nHard limits (enforced in code, you cannot exceed them): ${JSON.stringify(L)}\nReply with ONLY JSON: {"action":"swap"|"hold","amount_hbar":number,"reason":"max 2 sentences"}`;
+  const r = await fetchImpl('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, max_tokens: 300, messages: [{ role: 'user', content: prompt }] }), signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error('model HTTP ' + r.status);
+  const j = await r.json(); const text = j.content?.[0]?.text || '';
+  const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('model returned no JSON');
+  const out = JSON.parse(m[0]); if (!['swap', 'hold'].includes(out.action)) throw new Error('model action invalid');
+  return { proposal: out, usage: j.usage || {}, prompt };
+}
+
+export async function runTreasury({ dryRun = false, deps = {} } = {}) {
+  const env = loadEnv(); const L = LIMITS; const now = Date.now();
+  const bal = await (deps.balanceHbar || balanceHbar)(env.HEDERA_ACCOUNT_ID);
+  const day = new Date(now - 24 * 3600e3).toISOString(); const sw = swapsSince(day);
+  const facts = allFacts(3).map((f) => `${f.watcher}=${f.value}${f.unit}`);
+  const st = { balanceHbar: bal, swapsToday: sw.c, lastSwapMs: sw.last ? Date.parse(sw.last) : null, nowMs: now, recentFacts: facts };
+  const q1 = await (deps.quote || quote)(1e8); // USDC per 1 HBAR, live
+  const stPrompt = { ...st, usdcPerHbar: Number(q1) / 10 ** SAUCER.usdcDecimals };
+  let src = 'fallback', proposal = fallbackPolicy(st, L), usage = null, note = '';
+  const key = env.ANTHROPIC_API_KEY;
+  if (key) {
+    try { const m = await (deps.askModel || askModel)(stPrompt, L, key); proposal = m.proposal; usage = m.usage; src = 'model'; }
+    catch (e) { note = 'model failed (' + e.message + '), deterministic fallback used'; proposal = fallbackPolicy(st, L); }
+  } else note = 'no model key set, deterministic fallback used';
+  let verdict = enforce(proposal, st, L);
+  const reason = `${proposal.reason || ''}${note ? ' [' + note + ']' : ''}`;
+  const d = { ts: new Date(now).toISOString(), act: 'hold', src, amount_hbar: 0, min_out: null, quote_out: null, reason_sha: createHash('sha256').update(reason).digest('hex'), reason, tx: null, out: null, seq: null, limits_id: limitsId(L), why_not: verdict.ok ? null : verdict.why.join('; ') };
+  if (verdict.ok) {
+    const tiny = Math.round(verdict.amount * 1e8); const qOut = await (deps.quote || quote)(tiny); const mo = minOut(qOut, L);
+    d.act = 'swap'; d.amount_hbar = verdict.amount; d.quote_out = qOut.toString(); d.min_out = mo.toString();
+    if (!dryRun) {
+      const client = deps.client || Client.forTestnet().setOperator(env.HEDERA_ACCOUNT_ID, PrivateKey.fromStringECDSA(env.HEDERA_PRIVATE_KEY.replace(/^0x/, '')));
+      const r = await (deps.swap || swapHbarForUsdc)(client, env.HEDERA_ACCOUNT_ID, tiny, mo);
+      d.tx = r.tx; d.out = r.status;
+    }
+  }
+  if (usage && !dryRun) await recordCost({ kind: 'inference', amount: `${usage.input_tokens || 0}+${usage.output_tokens || 0} tokens`, asset: MODEL, note: 'treasury decision' }, deps.submit);
+  if (!dryRun) {
+    const msg = { v: 1, t: 'decision', at: d.ts, act: d.act, src, hbar: d.amount_hbar, q: d.quote_out, min: d.min_out, bal: Math.round(bal * 100) / 100, lim: d.limits_id, why: reason.slice(0, 260), whySha: d.reason_sha.slice(0, 16), tx: d.tx, res: d.out, refused: d.why_not ? d.why_not.slice(0, 160) : null };
+    const s = await (deps.submit || hcsSubmit)('decisions', msg); d.seq = s.seq; addDecision(d);
+  }
+  return d;
+}

@@ -1,6 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 const db = new DatabaseSync(process.env.PRAECO_DB || new URL('../state/praeco.db', import.meta.url).pathname);
 db.exec(`CREATE TABLE IF NOT EXISTS facts(n INTEGER PRIMARY KEY, watcher TEXT, src_id TEXT, value REAL, unit TEXT, url TEXT, sha256 TEXT, fetched TEXT, tx_id TEXT, seq INTEGER, consensus TEXT, UNIQUE(watcher, src_id));
+CREATE TABLE IF NOT EXISTS decisions(n INTEGER PRIMARY KEY, ts TEXT, act TEXT, src TEXT, amount_hbar REAL, min_out TEXT, quote_out TEXT, reason_sha TEXT, reason TEXT, tx TEXT, out TEXT, seq INTEGER, limits_id TEXT, why_not TEXT);
+CREATE TABLE IF NOT EXISTS costs(n INTEGER PRIMARY KEY, ts TEXT, kind TEXT, amount TEXT, asset TEXT, tx TEXT, note TEXT);
 CREATE TABLE IF NOT EXISTS sales(n INTEGER PRIMARY KEY, ts TEXT, watcher TEXT, payer TEXT, amount TEXT, asset TEXT, tx TEXT, fact_n INTEGER);`);
 export const lastFact = (w) => db.prepare('SELECT * FROM facts WHERE watcher=? ORDER BY n DESC LIMIT 1').get(w);
 export const allFacts = (lim = 50) => db.prepare('SELECT * FROM facts ORDER BY n DESC LIMIT ?').all(lim);
@@ -9,3 +11,8 @@ export const setConsensus = (n, c) => db.prepare('UPDATE facts SET consensus=? W
 export const addSale = (s) => db.prepare('INSERT INTO sales(ts,watcher,payer,amount,asset,tx,fact_n) VALUES(?,?,?,?,?,?,?)').run(new Date().toISOString(), s.watcher, s.payer, s.amount, s.asset, s.tx, s.fact_n);
 export const allSales = () => db.prepare('SELECT * FROM sales ORDER BY n DESC LIMIT 200').all();
 export { db };
+export const addDecision = (d) => db.prepare('INSERT INTO decisions(ts,act,src,amount_hbar,min_out,quote_out,reason_sha,reason,tx,out,seq,limits_id,why_not) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(d.ts, d.act, d.src, d.amount_hbar, d.min_out, d.quote_out, d.reason_sha, d.reason, d.tx, d.out, d.seq, d.limits_id, d.why_not);
+export const allDecisions = (n = 20) => db.prepare('SELECT * FROM decisions ORDER BY n DESC LIMIT ?').all(n);
+export const swapsSince = (iso) => db.prepare("SELECT COUNT(*) c, MAX(ts) last FROM decisions WHERE act='swap' AND tx IS NOT NULL AND ts>=?").get(iso);
+export const addCost = (c) => db.prepare('INSERT INTO costs(ts,kind,amount,asset,tx,note) VALUES(?,?,?,?,?,?)').run(new Date().toISOString(), c.kind, String(c.amount), c.asset, c.tx || null, c.note || null);
+export const allCosts = () => db.prepare('SELECT * FROM costs ORDER BY n DESC LIMIT 200').all();
