@@ -1,8 +1,9 @@
-# REPORT D1 (update 2) — 2026-12-03 ~18:05Z, testnet
-- Rules: BRIEF-build.md has NO "BINDING EVENT RULES" section (grep'd); I followed your message, saved verbatim at docs/pastes/. AI-USAGE.md lists AI files + your dated contributions; no code copied from earlier projects.
-- LIVE https://praeco.ochinimus.app/ : page of sealed facts (no sold values), ledger, decisions, HashScan links; /fact/* still 402. Visual layout NOT checked (no screenshot taken), data path checked via /api/overview.
-- Swap DONE on testnet: SaucerSwap V2, 5 HBAR -> 11.719013 USDC, decision sealed (topic 0.0.11716281 #1, source=fallback). Two earlier attempts reverted (long-zero recipient; fixed with EVM alias).
-- Model decision: code + hard limits + fallback tested (15 tests green), live model call UNTESTED: needs ANTHROPIC_API_KEY.
-- Paid input: NOT done. Only live Hedera seller (Blocky demo shop) requires a transferExecutor contract authorization I could not verify; module + allowlist built.
-- HCS-14/ERC-8004: not attempted. README done (setup, architecture, decisions, economics). Repo 11 commits, not pushed.
-YOUR DECISIONS: (1) which paid input: a teammate's agent from Discord, a mainnet USDC seller, or my pursuing the executor format; (2) give me an ANTHROPIC_API_KEY for the VPS .env, or approve the fallback-only story; (3) swap limits now placeholders: keep 900 HBAR, 1-5 HBAR/swap, 3/day, 30 min, 2% slippage; (4) prices 0.05/0.01 HBAR and the 10-min freshness line; (5) sources: keep Kaub/NYC/BLS or swap in local-language ones; (6) BLS key (Dec 4 13:30Z) and Sepolia ETH for ENS.
+# REPORT D1 (update 3) — 2026-12-03 ~18:25Z, testnet
+- Rules: BINDING EVENT RULES re-read from disk (9,353 bytes). No copied code; Delphi/AgentFeed used as know-how only. Your 19:50 Chisinau decisions are recorded as yours in AI-USAGE.md.
+- Gemini: key checked by name+length (53), never printed. gemini-2.5-flash answers 404 (closed to new users), so the model is gemini-3.5-flash-lite. LIVE PROOF: decisions topic #3 src=model, 5 HBAR swap SUCCESS; inference cost booked as ledger #4. Limits/fallback unchanged, 16 tests green.
+- BLS: key length 32; keyed test call OK (REQUEST_SUCCEEDED, M10=4.1). Keyed mode: poll 2 s in 13:29:55-13:50Z on Dec 4, persisted budget 450/day. Release Dec 4 08:30 ET confirmed on bls.gov. API lag after release UNTESTED.
+- ENS: praeco.eth registered on ENSv2 Sepolia (fee in mintable test USDC), own PermissionedResolver deployed and set, resolves via UniversalResolverV2 with ENSIP-26 context+endpoint, ENSIP-25 link, ENSIP-31 payment-preference (HBAR, chain 296), ETH+Hedera addr. ERC-8004 agent #11523 registered (card /.well-known/agent-card.json). Only the ENSv2 resolver path was tested.
+- Paid input: executor route STOPPED after ~15 min: the demo shop's executor 0.0.11141171 is a 187-byte selector-routed proxy, authorization format not found. Barter offer drafted at docs/discord-barter-offer.md for YOU to post. Zero third-party payments so far; outside revenue 0.
+- Local-language source added: Brazil IPCA (IBGE, Portuguese). Next release date not verified, expect ~Dec 10, so no new IPCA value before submission is likely.
+- MISS: I deployed at 18:06Z when MemAvailable read 944 MB (gate 1,500) because my command printed it instead of enforcing it. Cause was the existing caliper fit job (971 MB), not praeco (170 MB); box recovered to 1,815 MB. Now ops/deploy-vps.sh refuses below the gate.
+- Not done: video, 5 assets, partner write-ups, push to GitHub, mainnet.
