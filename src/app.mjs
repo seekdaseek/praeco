@@ -44,6 +44,8 @@ app.get('/catalog', (q, r) => r.json({ network: NET, payTo: env.HEDERA_ACCOUNT_I
 app.get('/ledger', (q, r) => r.json({ sales: allSales().map((x) => ({ ...x, ownWallet: OWN.has(x.payer) })), hcsTopic: topics().ledger.topicId, note: 'each tx is verifiable on HashScan' }));
 const PAGE = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 app.get('/', (q, r) => r.type('html').send(PAGE));
+const CARD = readFileSync(new URL('../public/agent-card.json', import.meta.url), 'utf8');
+for (const p of ['/.well-known/agent-card.json', '/agent.json']) app.get(p, (q, r) => r.type('json').send(CARD)); // ERC-8004 registration file
 // Public overview: sealed-proof metadata (never the sold values), the books, and the treasury decisions.
 app.get('/api/overview', (q, r) => {
   const sales = allSales().map((x) => ({ ...x, ownWallet: OWN.has(x.payer) })); const decisions = allDecisions(15);

@@ -1,0 +1,15 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "praeco",
+  "description": "Facts before the headline. An autonomous agent with its own Hedera account: it watches primary sources, seals each value on Hedera Consensus Service (consensus timestamp = proof of when it knew), and sells it per call over x402 in HBAR. Books and treasury decisions are public on HCS.",
+  "services": [
+    { "name": "web", "endpoint": "https://praeco.ochinimus.app/" },
+    { "name": "x402", "endpoint": "https://praeco.ochinimus.app/catalog", "version": "2" }
+  ],
+  "x402Support": true,
+  "active": true,
+  "hedera": { "network": "testnet", "account": "0.0.10386821", "topics": { "facts": "0.0.11716279", "ledger": "0.0.11716280", "decisions": "0.0.11716281" } },
+  "ens": "praeco.eth",
+  "registrations": [],
+  "supportedTrust": []
+}

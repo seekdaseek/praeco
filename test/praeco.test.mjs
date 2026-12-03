@@ -102,5 +102,6 @@ test('public page and overview: no sold values leak, topics and counts present',
     const o = await (await fetch(base + '/api/overview')).json();
     assert.ok(o.topics.facts && o.topics.ledger && o.topics.decisions); assert.ok(o.facts.every((f) => !('value' in f)));
     assert.equal(typeof o.counts.outsidePayers, 'number');
+    const card = await (await fetch(base + '/.well-known/agent-card.json')).json(); assert.equal(card.name, 'praeco'); assert.equal(card.x402Support, true);
   } finally { srv.close(); }
 });
