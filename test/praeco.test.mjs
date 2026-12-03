@@ -23,6 +23,8 @@ test('parsers read the real source formats', () => {
   assert.deepEqual(WATCHERS['kaub-rhine-level'].parse(doc), { id: '2026-12-03T18:00:00+01:00', value: 107, unit: 'cm' });
   const bls = Buffer.from(JSON.stringify({ Results: { series: [{ data: [{ year: '2026', period: 'M11', value: '4.2' }] }] } }));
   assert.deepEqual(WATCHERS['us-unemployment-rate'].parse(bls), { id: '2026-M11', value: 4.2, unit: 'percent' });
+  const ibge = Buffer.from(JSON.stringify([{ resultados: [{ series: [{ serie: { 202610: '0.14' } }] }] }]));
+  assert.deepEqual(WATCHERS['brazil-ipca-monthly'].parse(ibge), { id: '202610', value: 0.14, unit: 'percent' });
   assert.throws(() => WATCHERS['kaub-rhine-level'].parse(Buffer.from('{}')));
 });
 
@@ -75,7 +77,7 @@ test('free routes stay free and /fact never returns a value without payment', as
   try {
     assert.equal((await fetch(base + '/health')).status, 200);
     const cat = await (await fetch(base + '/catalog')).json();
-    assert.ok(cat.items.length === 3 && cat.items.every((i) => !('value' in i.latestSealed)));
+    assert.ok(cat.items.length === 4 && cat.items.every((i) => !('value' in i.latestSealed)));
     const unpaid = await fetch(base + '/fact/kaub-rhine-level'); assert.equal(unpaid.status, 402);
     assert.ok(!(await unpaid.text()).includes('"value"'));
     assert.equal((await fetch(base + '/fact/kaub-rhine-level', { method: 'HEAD' })).status, 402);

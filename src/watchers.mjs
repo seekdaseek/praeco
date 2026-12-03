@@ -19,6 +19,12 @@ export const WATCHERS = {
     url: 'https://api.weather.gov/stations/KNYC/observations/latest',
     parse(buf) { const p = JSON.parse(buf).properties; if (typeof p.temperature?.value !== 'number') throw new Error('no value'); return { id: p.timestamp, value: p.temperature.value, unit: 'degC' }; },
   },
+  // IBGE (Brazil, Portuguese-language statistics office): IPCA monthly inflation, headline index. A new period id appears when IBGE publishes the next month.
+  'brazil-ipca-monthly': {
+    title: 'Brazil IPCA monthly inflation (%), IBGE SIDRA table 7060', everyMs: 30 * 60e3,
+    url: 'https://servicodados.ibge.gov.br/api/v3/agregados/7060/periodos/-1/variaveis/63?localidades=N1%5Ball%5D&classificacao=315%5B7169%5D',
+    parse(buf) { const s = JSON.parse(buf)[0].resultados[0].series[0].serie; const k = Object.keys(s)[0]; const v = Number(s[k]); if (!k || !Number.isFinite(v)) throw new Error('no value'); return { id: k, value: v, unit: 'percent' }; },
+  },
   // US Bureau of Labor Statistics, unemployment rate (LNS14000000). New id only when a new month is published.
   'us-unemployment-rate': {
     title: 'US unemployment rate (%), BLS LNS14000000',
