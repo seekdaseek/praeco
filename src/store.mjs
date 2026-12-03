@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-const db = new DatabaseSync(new URL('../state/praeco.db', import.meta.url).pathname);
+const db = new DatabaseSync(process.env.PRAECO_DB || new URL('../state/praeco.db', import.meta.url).pathname);
 db.exec(`CREATE TABLE IF NOT EXISTS facts(n INTEGER PRIMARY KEY, watcher TEXT, src_id TEXT, value REAL, unit TEXT, url TEXT, sha256 TEXT, fetched TEXT, tx_id TEXT, seq INTEGER, consensus TEXT, UNIQUE(watcher, src_id));
 CREATE TABLE IF NOT EXISTS sales(n INTEGER PRIMARY KEY, ts TEXT, watcher TEXT, payer TEXT, amount TEXT, asset TEXT, tx TEXT, fact_n INTEGER);`);
 export const lastFact = (w) => db.prepare('SELECT * FROM facts WHERE watcher=? ORDER BY n DESC LIMIT 1').get(w);

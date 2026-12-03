@@ -16,7 +16,8 @@ export async function submit(topicName, obj) {
   return { txId: tx.transactionId.toString(), seq: Number(rc.topicSequenceNumber) };
 }
 // The sealed record: source URL, value, sha256 of the fetched document, fetch timestamp. The HCS consensus timestamp is added by the network.
-export const sealFact = (f) => submit('facts', { v: 1, w: f.watcher, src: f.url, id: f.id, val: f.value, u: f.unit, sha256: sha256(f.buf), fetched: f.fetchedAt });
+export const factMessage = (f) => ({ v: 1, w: f.watcher, src: f.url, id: f.id, val: f.value, u: f.unit, sha256: sha256(f.buf), fetched: f.fetchedAt });
+export const sealFact = (f) => submit('facts', factMessage(f));
 export async function consensusTimestamp(topicId, seq, net) {
   const base = net === 'mainnet' ? 'https://mainnet.mirrornode.hedera.com' : 'https://testnet.mirrornode.hedera.com';
   const r = await fetch(`${base}/api/v1/topics/${topicId}/messages/${seq}`); if (!r.ok) return null;

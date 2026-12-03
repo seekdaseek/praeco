@@ -1,0 +1,95 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+process.env.PRAECO_DB = join(mkdtempSync(join(tmpdir(), 'praeco-')), 't.db');
+const { sha256, factMessage } = await import('../src/seal.mjs');
+const { tick } = await import('../src/tick.mjs');
+const { addFact, lastFact, allSales } = await import('../src/store.mjs');
+const { createApp, priceFor, recordSale } = await import('../src/app.mjs');
+const { WATCHERS, spend, inWindow } = await import('../src/watchers.mjs');
+
+const doc = Buffer.from('{"timestamp":"2026-12-03T18:00:00+01:00","value":107.0}');
+const fake = (id, value = 107) => async () => ({ watcher: 'kaub-rhine-level', url: 'https://example.test/x', fetchedAt: new Date().toISOString(), buf: doc, id, value, unit: 'cm' });
+
+test('sealing: sha256 of the fetched document and a message that fits HCS', () => {
+  assert.equal(sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  const m = factMessage({ ...(fake('a')()), watcher: 'w', url: 'https://x', id: 'a', value: 1, unit: 'cm', buf: doc, fetchedAt: '2026-12-03T00:00:00Z' });
+  assert.equal(m.sha256, sha256(doc)); assert.ok(Buffer.byteLength(JSON.stringify(m)) < 1000);
+});
+
+test('parsers read the real source formats', () => {
+  assert.deepEqual(WATCHERS['kaub-rhine-level'].parse(doc), { id: '2026-12-03T18:00:00+01:00', value: 107, unit: 'cm' });
+  const bls = Buffer.from(JSON.stringify({ Results: { series: [{ data: [{ year: '2026', period: 'M11', value: '4.2' }] }] } }));
+  assert.deepEqual(WATCHERS['us-unemployment-rate'].parse(bls), { id: '2026-M11', value: 4.2, unit: 'percent' });
+  assert.throws(() => WATCHERS['kaub-rhine-level'].parse(Buffer.from('{}')));
+});
+
+test('dedupe: same source id seals once, a new id seals again', async () => {
+  let sealed = 0; const seal = async () => ({ txId: 't', seq: ++sealed });
+  const d = (id) => ({ fetchWatcher: fake(id), sealFact: seal, settle: false });
+  assert.equal((await tick('kaub-rhine-level', d('A'))).status, 'sealed');
+  assert.equal((await tick('kaub-rhine-level', d('A'))).status, 'unchanged');
+  assert.equal((await tick('kaub-rhine-level', d('B'))).status, 'sealed');
+  assert.equal(sealed, 2); assert.equal(lastFact('kaub-rhine-level').src_id, 'B');
+});
+
+test('rate budget and release window', () => {
+  const day = new Date('2099-01-01T00:00:00Z');
+  for (let i = 0; i < 3; i++) assert.equal(spend('t-budget', 3, day), true);
+  assert.equal(spend('t-budget', 3, day), false);
+  assert.equal(spend('t-budget', 3, new Date('2099-01-02T00:00:00Z')), true);
+  const w = WATCHERS['us-unemployment-rate'];
+  assert.equal(inWindow(w, Date.parse('2026-12-04T13:30:00Z')), true);
+  assert.equal(inWindow(w, Date.parse('2026-12-04T13:00:00Z')), false);
+});
+
+const stubFac = { getSupported: async () => ({ kinds: [{ x402Version: 2, scheme: 'exact', network: 'hedera:testnet', extra: { feePayer: '0.0.7162784' } }], extensions: [], signers: {} }), verify: async () => ({ isValid: false }), settle: async () => ({ success: false }) };
+const env = { HEDERA_NETWORK: 'testnet', HEDERA_ACCOUNT_ID: '0.0.10386821', QA_BUYER_ID: '0.0.11716305' };
+async function quote(app, path) {
+  const srv = app.listen(0, '127.0.0.1'); await new Promise((r) => srv.once('listening', r));
+  try {
+    const r = await fetch(`http://127.0.0.1:${srv.address().port}${path}`);
+    const h = r.headers.get('payment-required');
+    return { status: r.status, pr: h && JSON.parse(Buffer.from(h, 'base64').toString()) };
+  } finally { srv.close(); }
+}
+
+test('402 pricing: fresh costs more than stale, quote names HBAR and the payee', async () => {
+  const now = Date.now();
+  assert.equal(priceFor({ fetched: new Date(now - 60e3).toISOString() }, now), '5000000');
+  assert.equal(priceFor({ fetched: new Date(now - 11 * 60e3).toISOString() }, now), '1000000');
+  assert.equal(priceFor(undefined, now), '1000000');
+  const app = createApp(env, { facilitator: stubFac });
+  const fresh = await quote(app, '/fact/kaub-rhine-level');
+  assert.equal(fresh.status, 402); const a = fresh.pr.accepts[0];
+  assert.deepEqual([a.amount, a.asset, a.payTo, a.network], ['5000000', '0.0.0', '0.0.10386821', 'hedera:testnet']);
+  addFact({ watcher: 'nyc-central-park-temp', id: 'old', value: 1, unit: 'degC', url: 'u', fetchedAt: new Date(now - 3600e3).toISOString() }, { sha: 's', txId: 't', seq: 9 });
+  assert.equal((await quote(app, '/fact/nyc-central-park-temp')).pr.accepts[0].amount, '1000000');
+});
+
+test('free routes stay free and /fact never returns a value without payment', async () => {
+  const app = createApp(env, { facilitator: stubFac }); const srv = app.listen(0, '127.0.0.1'); await new Promise((r) => srv.once('listening', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    assert.equal((await fetch(base + '/health')).status, 200);
+    const cat = await (await fetch(base + '/catalog')).json();
+    assert.ok(cat.items.length === 3 && cat.items.every((i) => !('value' in i.latestSealed)));
+    const unpaid = await fetch(base + '/fact/kaub-rhine-level'); assert.equal(unpaid.status, 402);
+    assert.ok(!(await unpaid.text()).includes('"value"'));
+    assert.equal((await fetch(base + '/fact/kaub-rhine-level', { method: 'HEAD' })).status, 402);
+  } finally { srv.close(); }
+});
+
+test('ledger: a settled payment is stored, sealed on the ledger topic, own wallets flagged', async () => {
+  const sent = [];
+  const ctx = (payer) => ({ result: { success: true, payer, transaction: '0.0.7162784@1.2' }, requirements: { amount: '5000000' }, paymentPayload: { resource: { url: 'https://h/fact/kaub-rhine-level' } } });
+  const own = new Set(['0.0.11716305']);
+  const s1 = await recordSale(ctx('0.0.11716305'), { own, submit: async (t, m) => sent.push([t, m]) });
+  const s2 = await recordSale(ctx('0.0.99999999'), { own, submit: async (t, m) => sent.push([t, m]) });
+  assert.equal(s1.amount, '5000000'); assert.ok(s2.fact_n);
+  assert.deepEqual(sent.map((x) => [x[0], x[1].own, x[1].tx]), [['ledger', true, '0.0.7162784@1.2'], ['ledger', false, '0.0.7162784@1.2']]);
+  assert.equal(allSales().length, 2);
+  assert.equal(await recordSale({ ...ctx('x'), result: { success: false } }, { own, submit: async () => { throw new Error('no'); } }), null);
+});
