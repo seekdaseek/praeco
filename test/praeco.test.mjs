@@ -93,3 +93,14 @@ test('ledger: a settled payment is stored, sealed on the ledger topic, own walle
   assert.equal(allSales().length, 2);
   assert.equal(await recordSale({ ...ctx('x'), result: { success: false } }, { own, submit: async () => { throw new Error('no'); } }), null);
 });
+
+test('public page and overview: no sold values leak, topics and counts present', async () => {
+  const app = createApp(env, { facilitator: stubFac }); const srv = app.listen(0, '127.0.0.1'); await new Promise((r) => srv.once('listening', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const page = await fetch(base + '/'); assert.equal(page.status, 200); assert.match(await page.text(), /hashscan\.io/);
+    const o = await (await fetch(base + '/api/overview')).json();
+    assert.ok(o.topics.facts && o.topics.ledger && o.topics.decisions); assert.ok(o.facts.every((f) => !('value' in f)));
+    assert.equal(typeof o.counts.outsidePayers, 'number');
+  } finally { srv.close(); }
+});

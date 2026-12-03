@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>praeco — facts before the headline</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1116;--card:#171b22;--ink:#e8ecf1;--dim:#8b95a5;--acc:#6ee7b7;--line:#262c36}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 18px 60px}h1{margin:0 0 4px;font-size:28px}h2{margin:34px 0 10px;font-size:17px;color:var(--acc)}
+p.sub{margin:0;color:var(--dim)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--dim);font-weight:500}
+tr:last-child td{border-bottom:0}a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}.tag{font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+.k{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.k div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}.k b{display:block;font-size:20px}.k span{color:var(--dim);font-size:12px}
+.wrap{white-space:normal;max-width:420px}code{color:var(--dim)}
+</style></head><body><main>
+<h1>praeco</h1><p class="sub">An agent with its own Hedera account. It seals primary-source facts on HCS, sells them per call over x402, and books every payment. <span id="net" class="tag"></span></p>
+<div class="k" id="kpi"></div>
+<h2>Latest sealed facts <small class="tag">values are for sale; the proof is public</small></h2><div class="card"><table id="facts"></table></div>
+<h2>Ledger: revenue and costs</h2><div class="card"><table id="ledger"></table></div>
+<h2>Treasury decisions</h2><div class="card"><table id="dec"></table></div>
+<h2>Buy a fact</h2><p class="sub">Endpoints <code>/fact/&lt;item&gt;</code> answer HTTP 402 (x402, HBAR via Blocky402). Catalog: <a href="/catalog">/catalog</a>. Buyer snippet and economics are in the <a href="https://github.com/seekdaseek/praeco">README</a>.</p>
+</main><script>
+const hs=(net,kind,id)=>`https://hashscan.io/${net}/${kind}/${id}`;
+const txid=(t)=>t?t.replace('@','-').replace(/\.(\d+)$/,'-$1'):null;
+function el(tag,txt,href){const e=document.createElement(href?'a':tag);if(href){e.href=href;e.target='_blank';e.rel='noopener'}e.textContent=txt??'';return e}
+function table(id,head,rows){const t=document.getElementById(id);t.replaceChildren();const h=t.insertRow();head.forEach(x=>h.appendChild(el('th',x)));
+ if(!rows.length){const r=t.insertRow();const c=r.insertCell();c.colSpan=head.length;c.textContent='nothing yet';return}
+ rows.forEach(r=>{const tr=t.insertRow();r.forEach(c=>{const td=tr.insertCell();if(c&&c.href)td.appendChild(el('span',c.t,c.href));else{td.textContent=c??'';if(c&&String(c).length>60)td.className='wrap'}})})}
+const link=(net,kind,id,label)=>id?{t:label||id,href:hs(net,kind,kind==='transaction'?txid(id):id)}:'';
+async function load(){const o=await (await fetch('/api/overview')).json();const n=o.network;
+ document.getElementById('net').textContent=n;
+ const k=document.getElementById('kpi');k.replaceChildren();
+ [['facts sealed',o.counts.facts],['sales',o.counts.sales],['outside payers',o.counts.outsidePayers],['costs booked',o.counts.costs],['swaps',o.counts.swaps]].forEach(([l,v])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=v;const s=document.createElement('span');s.textContent=l;d.append(b,s);k.appendChild(d)});
+ table('facts',['item','source id','sha256 of document','fetched (UTC)','HCS #','consensus'],o.facts.map(f=>[f.watcher,f.src_id,f.sha256.slice(0,16)+'…',f.fetched.replace('T',' ').slice(0,19),link(n,'topic',o.topics.facts+'/message/'+f.seq,String(f.seq)),f.consensus||'']));
+ table('ledger',['when','type','item / kind','amount','payer / note','tx'],[...o.sales.map(s=>[s.ts.slice(0,19).replace('T',' '),'sale',s.watcher,(Number(s.amount)/1e8)+' HBAR',s.ownWallet?'operator test wallet (not revenue)':s.payer,link(n,'transaction',s.tx,'HashScan')]),...o.costs.map(c=>[c.ts.slice(0,19).replace('T',' '),'cost',c.kind,c.amount+' '+(c.asset||''),c.note||'',link(n,'transaction',c.tx,'HashScan')])].sort((a,b)=>b[0].localeCompare(a[0])));
+ table('dec',['when','action','by','HBAR','reason','tx','HCS #'],o.decisions.map(d=>[d.ts.slice(0,19).replace('T',' '),d.act,d.src,d.amount_hbar,(d.why_not?'refused: '+d.why_not+' | ':'')+d.reason,link(n,'transaction',d.tx,'HashScan'),link(n,'topic',o.topics.decisions+'/message/'+d.seq,String(d.seq))]))}
+load();setInterval(load,15000);
+</script></body></html>

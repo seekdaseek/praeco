@@ -5,7 +5,8 @@ import { ExactHederaScheme } from '@x402/hedera/exact/server';
 import { topics } from './env.mjs';
 import { WATCHERS } from './watchers.mjs';
 import { submit as hcsSubmit } from './seal.mjs';
-import { lastFact, addSale, allSales } from './store.mjs';
+import { lastFact, addSale, allSales, allFacts, allCosts, allDecisions } from './store.mjs';
+import { readFileSync } from 'node:fs';
 
 // Adaptive price in tinybars: a value fetched under 10 min ago costs 0.05 HBAR, older 0.01 HBAR.
 const FRESH_MS = 10 * 60e3, P_FRESH = '5000000', P_STALE = '1000000';
@@ -41,6 +42,15 @@ app.get('/health', (q, r) => r.json({ ok: true, network: NET }));
 app.get('/catalog', (q, r) => r.json({ network: NET, payTo: env.HEDERA_ACCOUNT_ID, asset: 'HBAR', topics: topics(),
   items: Object.entries(WATCHERS).map(([k, w]) => ({ path: `/fact/${k}`, title: w.title, price: { freshUnder10min: P_FRESH, otherwise: P_STALE, unit: 'tinybar' }, latestSealed: (({ value, ...m }) => m)(proof(lastFact(k)) || {}) })) }));
 app.get('/ledger', (q, r) => r.json({ sales: allSales().map((x) => ({ ...x, ownWallet: OWN.has(x.payer) })), hcsTopic: topics().ledger.topicId, note: 'each tx is verifiable on HashScan' }));
+const PAGE = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+app.get('/', (q, r) => r.type('html').send(PAGE));
+// Public overview: sealed-proof metadata (never the sold values), the books, and the treasury decisions.
+app.get('/api/overview', (q, r) => {
+  const sales = allSales().map((x) => ({ ...x, ownWallet: OWN.has(x.payer) })); const decisions = allDecisions(15);
+  r.json({ network: env.HEDERA_NETWORK, account: env.HEDERA_ACCOUNT_ID, topics: Object.fromEntries(['facts', 'ledger', 'decisions'].map((k) => [k, topics()[k].topicId])),
+    facts: allFacts(15).map(({ value, ...m }) => m), sales: sales.slice(0, 30), costs: allCosts().slice(0, 30), decisions,
+    counts: { facts: allFacts(100000).length, sales: sales.length, outsidePayers: new Set(sales.filter((x) => !x.ownWallet).map((x) => x.payer)).size, costs: allCosts().length, swaps: decisions.filter((d) => d.act === 'swap' && d.tx).length } });
+});
 app.use(paymentMiddleware(routes, rs));
 app.get('/fact/:w', (req, res) => { const f = lastFact(req.params.w); if (!f) return res.status(404).json({ error: 'no fact yet' });
   res.json(proof(f)); });
