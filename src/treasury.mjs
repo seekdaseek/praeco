@@ -32,12 +32,12 @@ export function fallbackPolicy(st, L = LIMITS) {
   return { action: 'swap', amount_hbar: Math.min(L.maxSwapHbar, surplus / 2), reason: `fallback: swap half of the ${surplus.toFixed(2)} HBAR surplus above the ${L.keepHbar} HBAR reserve, capped at ${L.maxSwapHbar}` };
 }
 
-export const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+export const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 // Model call (Gemini, free tier). The reply is only a PROPOSAL; enforce() decides what may run.
 export async function askModel(st, L, key, fetchImpl = fetch, model = MODEL) {
   const prompt = `You are the treasury of a data-selling agent on Hedera. Decide whether to swap some HBAR earnings into USDC on SaucerSwap now.\nState: ${JSON.stringify(st)}\nHard limits (enforced in code, you cannot exceed them): ${JSON.stringify(L)}\nReply with ONLY JSON: {"action":"swap"|"hold","amount_hbar":number,"reason":"max 2 sentences"}`;
   const r = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 400, thinkingConfig: { thinkingBudget: 0 } } }), signal: AbortSignal.timeout(30000) });
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 400 } }), signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error('model HTTP ' + r.status);
   const j = await r.json(); const text = j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
   const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('model returned no JSON');
