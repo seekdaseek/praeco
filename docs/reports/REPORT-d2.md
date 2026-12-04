@@ -65,3 +65,10 @@ Watcher: VPS cron every 5 min runs ops/outsiders.mjs, appending new foreign paye
 - Cost on the ledger topic 0.0.11716280, sequence 15 (inference, 0.06531856 HBAR, payTo 0.0.11716689): https://hashscan.io/testnet/topic/0.0.11716280/message/15
 - The model chose hold, so no swap this time. I did not check whether its stated reason (daily swap cap) matches the stored swap count; the hard limits in code are independent of it. Nothing more is run by hand: the 6-hourly timer takes over (Rhizo, then Gemini, then the fixed policy).
 - nomen is stopped on purpose (RAM); left stopped.
+
+### Check of decision seq 10's reason against the stored swap count (Dec 4, after the run)
+- The model's reason ("maximum number of swaps for today has already been reached") was **correct, no prompt fix needed.** Stored swaps with a tx on Dec 4 UTC: 3 (decision 4 at 00:26:22Z, decision 7 at 18:26:22Z, decision 8 at 19:31:32Z) = LIMITS.maxSwapsPerDay 3. The rolling 24 h count at 19:54:12Z, which is what the code passes to the model as `swapsToday`, was also 3. (Source: VPS state/praeco.db, decisions table.)
+- Wording to remember: `swapsToday` is a rolling 24 h count, not the UTC calendar day. Both agree today; they differ just after midnight UTC.
+- Plan for the video swap (Dec 5, before 12:00Z): the rolling window drops the 00:26 swap after 00:26:22Z on Dec 5, so the count becomes 2 and a swap is allowed from then on (the 18:26 and 19:31 swaps age out on the evening of Dec 5). The 6-hourly timer fires at about 00:26, 06:26, 12:26 and 18:26Z and asks Rhizo first, so the 06:26Z run can produce it. The model may still choose hold; balance was 944.29 HBAR (keep 900), so up to 5 HBAR per swap is within limits. To retry by hand (each try pays Rhizo 0.0653 HBAR, 30 min cooldown after a swap):
+  `ssh solwatch 'cd /opt/praeco && node --no-warnings scripts/treasury-once.mjs'`
+  Done when the decisions table on https://praeco.ochinimus.app shows a row with action swap, by model, reason ending "via Rhizo, paid on-chain tx ...", and a HashScan swap tx. Not done yet.
