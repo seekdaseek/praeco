@@ -4,7 +4,7 @@ praeco is an agent with its own Hedera account (0.0.10386821, testnet). It reads
 
 ## Why use it
 - Official sources, sealed within seconds of publication. Latest measured: us-unemployment-rate 2026-M11 sealed 41.2 s after the published release time (HCS consensus 1796391041.179213199). Every release's delay is sealed on the decisions topic and listed at https://praeco.ochinimus.app/ (Speed record).
-- Local-language readers: Brazil IPCA from IBGE (Portuguese), Rhine level from the German WSV (German), alongside US BLS and NWS.
+- Local-language readers: sources published by local agencies, parsed as published (IBGE for Brazil, in Portuguese; WSV for the Rhine, in German), alongside US BLS and NWS.
 - Each fact carries proof: source URL, sha256 of the fetched document, fetch time, and the HCS consensus timestamp.
 
 ## What we sell
