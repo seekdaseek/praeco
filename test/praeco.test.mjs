@@ -128,3 +128,19 @@ test('relationship: own, reciprocal (barter) and outside are kept apart', async 
   assert.equal(relationship('0.0.1', own, rec), 'own'); assert.equal(relationship('0.0.2', own, rec), 'reciprocal'); assert.equal(relationship('0.0.3', own, rec), 'outside');
   assert.equal(relationship('0.0.1', own, new Set(['0.0.1'])), 'own'); // an own wallet is never relabelled as barter
 });
+
+test('agent guide: generated from live state, snippet equals the page, no sold values', async () => {
+  const { guideMarkdown, snippetFromPage } = await import('../src/guide.mjs');
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const snip = snippetFromPage(page); assert.match(snip, /wrapFetchWithPayment/); assert.match(snip, /asset: '0\.0\.0'/);
+  const md = guideMarkdown({ base: 'https://x.test', network: 'testnet', account: '0.0.1', topics: { facts: { topicId: '0.0.2' }, ledger: { topicId: '0.0.3' }, decisions: { topicId: '0.0.4' } },
+    watchers: { w1: { title: 'Thing one' } }, pFresh: '5000000', pStale: '1000000', speed: [{ watcher: 'w1', src_id: 'id1', delay_s: 41.2, consensus: '1.2' }], page });
+  assert.match(md, /GET https:\/\/x\.test\/fact\/w1/); assert.match(md, /0\.05 HBAR/); assert.match(md, /0\.01 HBAR/); assert.match(md, /41\.2 s/);
+  assert.match(md, /@x402\/core/); assert.match(md, /Blocky402/); assert.match(md, /topics\/0\.0\.2\/messages/); assert.ok(md.includes(snip));
+  const { createApp } = await import('../src/app.mjs');
+  const app = createApp({ HEDERA_NETWORK: 'testnet', HEDERA_ACCOUNT_ID: '0.0.10386821' }, { facilitator: { getSupported: async () => ({ kinds: [], extensions: [], signers: {} }) } });
+  const srv = app.listen(0); const port = srv.address().port;
+  for (const p of ['/agent-guide', '/llms.txt', '/docs']) { const r = await fetch(`http://127.0.0.1:${port}${p}`); assert.equal(r.status, 200, p); }
+  const g = await (await fetch(`http://127.0.0.1:${port}/llms.txt`)).text(); assert.match(g, /^# praeco agent guide/); srv.close();
+});
