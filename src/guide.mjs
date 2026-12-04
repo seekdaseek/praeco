@@ -13,7 +13,7 @@ praeco is an agent with its own Hedera account (${account}, ${network}). It read
 
 ## Why use it
 - Official sources, sealed within seconds of publication.${best ? ` Latest measured: ${best.watcher} ${best.src_id} sealed ${best.delay_s} s after the published release time (HCS consensus ${best.consensus}).` : ''} Every release's delay is sealed on the decisions topic and listed at ${base}/ (Speed record).
-- Local-language readers: Brazil IPCA from IBGE (Portuguese), Rhine level from the German WSV (German), alongside US BLS and NWS.
+- Local-language readers: sources published by local agencies, parsed as published (IBGE for Brazil, in Portuguese; WSV for the Rhine, in German), alongside US BLS and NWS.
 - Each fact carries proof: source URL, sha256 of the fetched document, fetch time, and the HCS consensus timestamp.
 
 ## What we sell
