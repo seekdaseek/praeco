@@ -63,3 +63,16 @@ test('rhizo: paid inference is tried first; failure falls through to Gemini, the
   const fb = await runTreasury({ dryRun: true, deps: mk(async () => { throw new Error('402'); }, async () => { throw new Error('model HTTP 404'); }, 'k') });
   assert.equal(fb.src, 'fallback'); assert.match(fb.reason, /rhizo failed \(402\); model failed \(model HTTP 404\)/);
 });
+
+test('rhizo safety: public numbers only in the prompt, output sanitised, testnet only', async () => {
+  const { publicState, sanitizeProposal, askRhizo, LIMITS } = await import('../src/treasury.mjs');
+  const st = { balanceHbar: 1000, swapsToday: 1, lastSwapMs: null, nowMs: 5, usdcPerHbar: 0.2, recentFacts: ['us-unemployment-rate=4percent'], HEDERA_PRIVATE_KEY: 'k', GEMINI_API_KEY: 'g' };
+  const pub = publicState(st); assert.deepEqual(Object.keys(pub).sort(), ['balanceHbar', 'lastSwapMs', 'nowMs', 'swapsToday', 'usdcPerHbar']);
+  let sent = null; const buy = async (url, o) => { sent = JSON.stringify(o.json); return { body: { choices: [{ message: { content: 'sure {"action":"swap","amount_hbar":"9e99","reason":"x\\u0000y' + 'z'.repeat(500) + '"}' } }] }, tx: 't' }; };
+  const r = await askRhizo(st, LIMITS, { buy, network: 'testnet' });
+  assert.equal(/unemployment|PRIVATE|GEMINI|recentFacts|\bk\b/.test(sent), false, 'nothing private or sold goes into the prompt');
+  assert.equal(r.proposal.amount_hbar, 1e6); assert.ok(r.proposal.reason.length <= 240); assert.equal(/\u0000/.test(r.proposal.reason), false);
+  assert.throws(() => sanitizeProposal({ action: 'transfer_all' }), /invalid/); assert.throws(() => sanitizeProposal(null), /invalid/);
+  assert.equal(sanitizeProposal({ action: 'swap', amount_hbar: -5, reason: 1 }).amount_hbar, 0);
+  await assert.rejects(askRhizo(st, LIMITS, { buy, network: 'mainnet' }), /testnet only/);
+});

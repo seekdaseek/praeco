@@ -50,13 +50,21 @@ export async function askModel(st, L, key, fetchImpl = fetch, model = MODEL) {
 
 // Paid inference through Rhizo (another team's x402 LLM on Hedera testnet): the agent pays HBAR from its own account per call; the payment is a ledger cost with a HashScan link.
 export const RHIZO_URL = 'https://api.rhizo.reza.dev/v1/chat/completions'; export const RHIZO_MODEL = 'nvidia/nemotron-3.5-bolt';
-export async function askRhizo(st, L, { buy = null } = {}) {
-  const prompt = buildPrompt(st, L); const doBuy = buy || (await import('./inputs.mjs')).buyInput;
+// What may leave the box in a prompt to another team's service: public on-chain numbers only. No keys, no .env, no sold fact values.
+export const publicState = (st) => ({ balanceHbar: Number(st.balanceHbar), swapsToday: Number(st.swapsToday), lastSwapMs: st.lastSwapMs == null ? null : Number(st.lastSwapMs), nowMs: Number(st.nowMs), usdcPerHbar: st.usdcPerHbar == null ? null : Number(st.usdcPerHbar) });
+// Output of another service is untrusted: coerce to a bounded proposal; enforce() still applies every hard limit afterwards.
+export function sanitizeProposal(out) {
+  if (!out || typeof out !== 'object' || !['swap', 'hold'].includes(out.action)) throw new Error('rhizo action invalid');
+  const amount = Number(out.amount_hbar); const reason = String(out.reason ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 240);
+  return { action: out.action, amount_hbar: Number.isFinite(amount) && amount > 0 ? Math.min(amount, 1e6) : 0, reason };
+}
+export async function askRhizo(st, L, { buy = null, network = process.env.HEDERA_NETWORK || 'testnet' } = {}) {
+  if (network !== 'testnet') throw new Error('rhizo is used on testnet only');
+  const prompt = buildPrompt(publicState(st), L); const doBuy = buy || (await import('./inputs.mjs')).buyInput;
   const r = await doBuy(RHIZO_URL, { method: 'POST', kind: 'inference', json: { model: RHIZO_MODEL, temperature: 0, max_tokens: 400, messages: [{ role: 'user', content: prompt }] } });
-  const text = r.body?.choices?.[0]?.message?.content || '';
-  const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('rhizo returned no JSON');
-  const out = JSON.parse(m[0]); if (!['swap', 'hold'].includes(out.action)) throw new Error('rhizo action invalid');
-  return { proposal: out, usage: null, paidTx: r.tx, via: 'rhizo' };
+  const text = String(r.body?.choices?.[0]?.message?.content || '').slice(0, 4000);
+  const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error("rhizo returned no JSON");
+  return { proposal: sanitizeProposal(JSON.parse(m[0])), usage: null, paidTx: r.tx, via: 'rhizo' };
 }
 
 export async function runTreasury({ dryRun = false, deps = {} } = {}) {
