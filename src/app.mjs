@@ -6,6 +6,7 @@ import { topics } from './env.mjs';
 import { WATCHERS } from './watchers.mjs';
 import { submit as hcsSubmit } from './seal.mjs';
 import { guideMarkdown } from './guide.mjs';
+import { buyersFrom, ensRelationship } from './buyers.mjs';
 import { lastFact, addSale, allSales, allFacts, allCosts, allDecisions, allSpeed } from './store.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -53,6 +54,10 @@ const baseUrl = (q) => env.PUBLIC_URL || `${q.protocol}://${q.get('host')}`;
 const guide = (q) => guideMarkdown({ base: baseUrl(q), network: env.HEDERA_NETWORK, account: env.HEDERA_ACCOUNT_ID, topics: topics(), watchers: WATCHERS, pFresh: P_FRESH, pStale: P_STALE, speed: allSpeed(5), page: PAGE });
 app.get(['/agent-guide', '/llms.txt', '/agent-guide.md'], (q, r) => r.type('text/markdown; charset=utf-8').send(guide(q)));
 app.get('/docs', (q, r) => r.type('html').send(DOCS));
+const BUYERS_PAGE = readFileSync(new URL('../public/buyers.html', import.meta.url), 'utf8');
+app.get('/buyers', (q, r) => r.type('html').send(BUYERS_PAGE));
+app.get('/api/buyers', async (q, r) => { const bs = buyersFrom(allSales(), (p) => relationship(p, OWN, RECIP));
+  for (const b of bs) b.ens = await (env.ensLookup || ensRelationship)(b.ensName); r.json({ network: env.HEDERA_NETWORK, buyers: bs }); });
 const CARD = readFileSync(new URL('../public/agent-card.json', import.meta.url), 'utf8');
 for (const p of ['/.well-known/agent-card.json', '/agent.json']) app.get(p, (q, r) => r.type('json').send(CARD)); // ERC-8004 registration file
 // Public overview: sealed-proof metadata (never the sold values), the books, and the treasury decisions.

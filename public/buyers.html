@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>praeco buyers</title>
+<style>:root{color-scheme:dark;--bg:#0e1116;--card:#171b22;--ink:#e8ecf1;--dim:#8b95a5;--acc:#6ee7b7;--line:#262c36}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,sans-serif}main{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0 0 6px}p{color:var(--dim)}a{color:var(--acc);text-decoration:none}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px;overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--dim);font-weight:500}tr:last-child td{border-bottom:0}code{color:var(--dim)}</style></head>
+<body><main><p><a href="/">&larr; live page</a> &middot; <a href="/docs">docs</a></p><h1>Buyers</h1>
+<p>Every paying account that is not the author's own wallet gets a subname under <code>buyers.praeco.eth</code> (ENSv2 Sepolia) with text records: <code>relationship</code> (outside or reciprocal), <code>first-purchase-tx</code>, <code>hedera-account</code>. The last column is read live from the chain. Reciprocal means a team we barter with; it is counted apart from outside buyers.</p>
+<div class="card"><table id="t"></table></div>
+<script>
+function el(tag,txt,href){var e=document.createElement(href?'a':tag);if(href){e.href=href;e.target='_blank';e.rel='noopener'}e.textContent=txt==null?'':txt;return e}
+fetch('/api/buyers').then(function(r){return r.json()}).then(function(o){var t=document.getElementById('t');var h=t.insertRow();['buyer','relationship','purchases','first purchase','ENS subname','on-chain record'].forEach(function(x){h.appendChild(el('th',x))});
+ if(!o.buyers.length){var r=t.insertRow(),c=r.insertCell();c.colSpan=6;c.textContent='no outside or reciprocal buyers yet';return}
+ o.buyers.forEach(function(b){var r=t.insertRow();r.insertCell().appendChild(el('span',b.payer,'https://hashscan.io/'+o.network+'/account/'+b.payer));r.insertCell().textContent=b.relationship;r.insertCell().textContent=b.purchases;
+  var tx=b.firstTx;r.insertCell().appendChild(tx?el('span',b.firstTs.slice(0,19).replace('T',' '),'https://hashscan.io/'+o.network+'/transaction/'+tx.replace('@','-').replace(/\.(\d+)$/,'-$1')):el('span','-'));
+  r.insertCell().textContent=b.ensName;r.insertCell().textContent=b.ens?('yes: '+b.ens):'not minted yet'})});
+</script></main></body></html>

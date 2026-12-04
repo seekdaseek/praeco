@@ -144,3 +144,13 @@ test('agent guide: generated from live state, snippet equals the page, no sold v
   for (const p of ['/agent-guide', '/llms.txt', '/docs']) { const r = await fetch(`http://127.0.0.1:${port}${p}`); assert.equal(r.status, 200, p); }
   const g = await (await fetch(`http://127.0.0.1:${port}/llms.txt`)).text(); assert.match(g, /^# praeco agent guide/); srv.close();
 });
+
+test('buyers: own wallets excluded, grouped per payer, oldest purchase first, ENS name from the account id', async () => {
+  const { buyersFrom, ensNameFor, labelFor } = await import('../src/buyers.mjs');
+  assert.equal(labelFor('0.0.11695211'), '0-0-11695211'); assert.equal(ensNameFor('0.0.5'), '0-0-5.buyers.praeco.eth');
+  const rel = (p) => ({ '0.0.1': 'own', '0.0.2': 'reciprocal' }[p] || 'outside');
+  const sales = [{ ts: '2026-12-04T10:05:00Z', payer: '0.0.2', tx: 'b' }, { ts: '2026-12-04T10:00:00Z', payer: '0.0.2', tx: 'a' }, { ts: '2026-12-04T10:01:00Z', payer: '0.0.1', tx: 'o' }, { ts: '2026-12-04T10:02:00Z', payer: '0.0.3', tx: 'c' }];
+  const b = buyersFrom(sales, rel); assert.equal(b.length, 2);
+  const two = b.find((x) => x.payer === '0.0.2'); assert.equal(two.purchases, 2); assert.equal(two.firstTx, 'a'); assert.equal(two.relationship, 'reciprocal');
+  assert.equal(b.find((x) => x.payer === '0.0.3').relationship, 'outside'); assert.equal(b.some((x) => x.payer === '0.0.1'), false);
+});
