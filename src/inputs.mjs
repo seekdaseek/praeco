@@ -47,8 +47,11 @@ export async function buyInput(url, { fetchImpl, record = recordCost, method = '
     // A client takes the FIRST offer it can pay; Rhizo lists USDC first and our account holds no such USDC, so keep only native-HBAR offers on our network.
     policies: [(v, reqs) => reqs.filter((r) => r.asset === '0.0.0' && r.network === net)] });
   const res = await wrapFetchWithPayment(f, client)(url, init);
-  const text = await res.text(); if (!res.ok) throw new Error(`input HTTP ${res.status}`);
+  const text = await res.text();
   let pr = {}; try { pr = JSON.parse(Buffer.from(res.headers.get('payment-response') || '', 'base64').toString()); } catch {}
+  if (!res.ok) { // a failed call can still have settled: book the cost so the ledger matches HashScan
+    if (pr.transaction) await record({ kind, amount: 'settled, call failed', asset: 'HBAR', tx: pr.transaction, note: `paid but HTTP ${res.status} from ${new URL(url).host}` });
+    throw new Error(`input HTTP ${res.status}`); }
   const body = (() => { try { return JSON.parse(text); } catch { return { text }; } })();
   const hbar = offer ? String(Number(offer.amount) / 1e8) : 'see tx';
   await record({ kind, amount: hbar, asset: 'HBAR', tx: pr.transaction || null, note: `paid ${kind === 'inference' ? 'inference' : 'input'} from ${new URL(url).host}${seller.note ? ' (' + seller.note + ')' : ''}${offer ? ' payTo ' + offer.payTo : ''}` });
