@@ -4,7 +4,7 @@ const unesc = (s) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/
 // The buyer snippet is taken from the public page so the two can never drift apart.
 export const snippetFromPage = (html) => { const m = html.match(/<pre id="snip"[^>]*>([\s\S]*?)<\/pre>/); return m ? unesc(m[1]).trim() : ''; };
 const hbar = (t) => (Number(t) / 1e8).toString();
-export function guideMarkdown({ base, network, account, topics, watchers, pFresh, pStale, speed = [], page, ens = 'praeco.eth', agentId = 11523 }) {
+export function guideMarkdown({ usdc = '0.0.429274', base, network, account, topics, watchers, pFresh, pStale, speed = [], page, ens = 'praeco.eth', agentId = 11523 }) {
   const mirror = network === 'mainnet' ? 'https://mainnet.mirrornode.hedera.com' : 'https://testnet.mirrornode.hedera.com';
   const best = speed.length ? speed[0] : null;
   return `# praeco agent guide
@@ -22,7 +22,7 @@ ${Object.entries(watchers).map(([k, w]) => `- \`GET ${base}/fact/${k}\`: ${w.tit
 Price: ${hbar(pFresh)} HBAR if the latest value was fetched under 10 minutes ago, otherwise ${hbar(pStale)} HBAR. Free metadata (no values): \`GET ${base}/catalog\`, \`GET ${base}/api/overview\`, \`GET ${base}/ledger\`.
 
 ## How to pay
-- Protocol: x402 v2, scheme \`exact\`, network \`hedera:${network}\`, asset \`0.0.0\` (HBAR), payTo \`${account}\`.
+- Protocol: x402 v2, scheme \`exact\`, network \`hedera:${network}\`, payTo \`${account}\`. Two offers per route: HBAR (asset \`0.0.0\`, listed first) and USDC (asset \`${usdc}\`, $0.01 fresh / $0.002 otherwise). A default client takes the first offer it can pay, so the snippet below pays HBAR; to pay USDC keep only the USDC offer (your account must be associated with the token).
 - Facilitator: Blocky402 (\`${network === 'mainnet' ? 'https://api.blocky402.com' : 'https://api.testnet.blocky402.com'}\`).
 - Packages: \`@x402/core\`, \`@x402/hedera\`, \`@x402/fetch\` (plus \`@hiero-ledger/sdk\` for the key).
 - The quote is the base64 JSON in the \`payment-required\` response header of the 402, not the body.

@@ -13,6 +13,10 @@ import { readFileSync } from 'node:fs';
 // Adaptive price in tinybars: a value fetched under 10 min ago costs 0.05 HBAR, older 0.01 HBAR.
 const FRESH_MS = 10 * 60e3, P_FRESH = '5000000', P_STALE = '1000000';
 export const priceFor = (fact, now = Date.now()) => (fact && now - Date.parse(fact.fetched) < FRESH_MS ? P_FRESH : P_STALE);
+// USDC offer (second in the list, so a default client keeps paying HBAR): Circle's Hedera USDC, 6 decimals. Fresh $0.01, otherwise $0.002 (placeholder prices, the author's call).
+export const USDC_ASSET = { testnet: '0.0.429274', mainnet: '0.0.456858' }; const U_FRESH = '10000', U_STALE = '2000';
+export const usdcPriceFor = (fact, now = Date.now()) => (fact && now - Date.parse(fact.fetched) < FRESH_MS ? U_FRESH : U_STALE);
+export const assetLabel = (a) => (a === '0.0.0' ? 'HBAR' : 'USDC');
 
 // own = the author's wallets (never revenue); reciprocal = a team we barter with (we buy from them, they buy from us); outside = anyone else.
 export const relationship = (payer, own, recip) => (own.has(payer) ? 'own' : recip.has(payer) ? 'reciprocal' : 'outside');
@@ -20,9 +24,9 @@ export const relationship = (payer, own, recip) => (own.has(payer) ? 'own' : rec
 export async function recordSale(ctx, { own, recip = new Set(), submit = hcsSubmit }) {
   const r = ctx.result; if (!r.success) return null;
   const w = String(ctx.paymentPayload.resource?.url || '').split('/fact/')[1]; const f = lastFact(w);
-  const sale = { watcher: w, payer: r.payer || null, amount: ctx.requirements.amount, asset: 'HBAR', tx: r.transaction, fact_n: f?.n ?? null };
+  const sale = { watcher: w, payer: r.payer || null, amount: ctx.requirements.amount, asset: assetLabel(ctx.requirements.asset), tx: r.transaction, fact_n: f?.n ?? null };
   addSale(sale);
-  await submit('ledger', { v: 1, t: 'sale', w, amt: sale.amount, a: 'HBAR', payer: sale.payer, tx: sale.tx, own: own.has(sale.payer), rel: relationship(sale.payer, own, recip), at: new Date().toISOString() });
+  await submit('ledger', { v: 1, t: 'sale', w, amt: sale.amount, a: sale.asset, payer: sale.payer, tx: sale.tx, own: own.has(sale.payer), rel: relationship(sale.payer, own, recip), at: new Date().toISOString() });
   return sale;
 }
 
@@ -35,7 +39,8 @@ const rs = new x402ResourceServer(facilitator || new HTTPFacilitatorClient({ url
 rs.onAfterSettle((ctx) => recordSale(ctx, { own: OWN, recip: RECIP, submit }).catch((e) => console.error('ledger', e.message)));
 const routes = {};
 for (const w of Object.keys(WATCHERS)) routes[`GET /fact/${w}`] = {
-  accepts: { scheme: 'exact', network: NET, payTo: env.HEDERA_ACCOUNT_ID, price: () => ({ amount: priceFor(lastFact(w)), asset: '0.0.0' }) },
+  accepts: [{ scheme: 'exact', network: NET, payTo: env.HEDERA_ACCOUNT_ID, price: () => ({ amount: priceFor(lastFact(w)), asset: '0.0.0' }) },
+    { scheme: 'exact', network: NET, payTo: env.HEDERA_ACCOUNT_ID, price: () => ({ amount: usdcPriceFor(lastFact(w)), asset: USDC_ASSET[env.HEDERA_NETWORK] }) }],
   description: WATCHERS[w].title, mimeType: 'application/json',
 };
 const app = express();
@@ -51,7 +56,7 @@ const PAGE = readFileSync(new URL('../public/index.html', import.meta.url), 'utf
 app.get('/', (q, r) => r.type('html').send(PAGE));
 const DOCS = readFileSync(new URL('../public/docs.html', import.meta.url), 'utf8');
 const baseUrl = (q) => env.PUBLIC_URL || `${q.protocol}://${q.get('host')}`;
-const guide = (q) => guideMarkdown({ base: baseUrl(q), network: env.HEDERA_NETWORK, account: env.HEDERA_ACCOUNT_ID, topics: topics(), watchers: WATCHERS, pFresh: P_FRESH, pStale: P_STALE, speed: allSpeed(5), page: PAGE });
+const guide = (q) => guideMarkdown({ usdc: USDC_ASSET[env.HEDERA_NETWORK], base: baseUrl(q), network: env.HEDERA_NETWORK, account: env.HEDERA_ACCOUNT_ID, topics: topics(), watchers: WATCHERS, pFresh: P_FRESH, pStale: P_STALE, speed: allSpeed(5), page: PAGE });
 app.get(['/agent-guide', '/llms.txt', '/agent-guide.md'], (q, r) => r.type('text/markdown; charset=utf-8').send(guide(q)));
 app.get('/docs', (q, r) => r.type('html').send(DOCS));
 const BUYERS_PAGE = readFileSync(new URL('../public/buyers.html', import.meta.url), 'utf8');

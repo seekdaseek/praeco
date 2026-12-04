@@ -67,6 +67,7 @@ test('402 pricing: fresh costs more than stale, quote names HBAR and the payee',
   const fresh = await quote(app, '/fact/kaub-rhine-level');
   assert.equal(fresh.status, 402); const a = fresh.pr.accepts[0];
   assert.deepEqual([a.amount, a.asset, a.payTo, a.network], ['5000000', '0.0.0', '0.0.10386821', 'hedera:testnet']);
+  assert.deepEqual([fresh.pr.accepts[1].asset, fresh.pr.accepts[1].amount, fresh.pr.accepts[1].payTo], ['0.0.429274', '10000', '0.0.10386821']); // USDC second, HBAR stays first
   addFact({ watcher: 'nyc-central-park-temp', id: 'old', value: 1, unit: 'degC', url: 'u', fetchedAt: new Date(now - 3600e3).toISOString() }, { sha: 's', txId: 't', seq: 9 });
   assert.equal((await quote(app, '/fact/nyc-central-park-temp')).pr.accepts[0].amount, '1000000');
 });
@@ -153,4 +154,12 @@ test('buyers: own wallets excluded, grouped per payer, oldest purchase first, EN
   const b = buyersFrom(sales, rel); assert.equal(b.length, 2);
   const two = b.find((x) => x.payer === '0.0.2'); assert.equal(two.purchases, 2); assert.equal(two.firstTx, 'a'); assert.equal(two.relationship, 'reciprocal');
   assert.equal(b.find((x) => x.payer === '0.0.3').relationship, 'outside'); assert.equal(b.some((x) => x.payer === '0.0.1'), false);
+});
+
+test('ledger: a USDC payment is stored as USDC with its atomic amount', async () => {
+  const { recordSale, relationship } = await import('../src/app.mjs'); const sealed = [];
+  await recordSale({ result: { success: true, payer: '0.0.777', transaction: '0.0.7162784@1.2' }, paymentPayload: { resource: { url: 'https://x/fact/kaub-rhine-level' } }, requirements: { amount: '10000', asset: '0.0.429274' } },
+    { own: new Set(), recip: new Set(['0.0.777']), submit: async (t, m) => { sealed.push([t, m]); return { seq: 1 }; } });
+  const s = allSales().find((x) => x.payer === '0.0.777'); assert.equal(s.asset, 'USDC'); assert.equal(s.amount, '10000');
+  assert.equal(sealed[0][1].a, 'USDC'); assert.equal(sealed[0][1].rel, 'reciprocal');
 });

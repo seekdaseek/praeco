@@ -6,6 +6,6 @@ const hs = (net, tx) => `https://hashscan.io/${net}/transaction/${tx.replace('@'
 let added = 0;
 for (const s of o.sales.filter((x) => !x.ownWallet && x.tx)) {
   if (seen.includes(s.tx)) continue;
-  appendFileSync(OUT, `- ${s.ts} [${s.relationship || 'outside'}] payer ${s.payer} bought ${s.watcher} for ${Number(s.amount) / 1e8} HBAR: [${s.tx}](${hs(o.network, s.tx)})\n`); added++;
+  appendFileSync(OUT, `- ${s.ts} [${s.relationship || 'outside'}] payer ${s.payer} bought ${s.watcher} for ${s.asset === 'USDC' ? Number(s.amount) / 1e6 + ' USDC' : Number(s.amount) / 1e8 + ' HBAR'}: [${s.tx}](${hs(o.network, s.tx)})\n`); added++;
 }
 console.log(`outside payers: ${o.counts.outsidePayers}, new lines: ${added}`);
