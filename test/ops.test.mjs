@@ -29,3 +29,14 @@ t2('speed record: release matching, consensus parsing, delay', async () => {
   assert.equal(consensusMs('1796391041.179213199'), 1796391041179);
   assert.equal(delaySeconds('2026-12-04T13:30:00Z', '1796391041.179213199'), 41.2);
 });
+
+t2('rhizo retry: success predicate and cron line removal', async () => {
+  const { isRhizoSwap, rhizoSwapSince, stripRetryLines, MARK } = await import('../ops/rhizo-swap-retry.mjs');
+  const ok = { ts: '2026-12-05T06:26:00Z', act: 'swap', tx: '0.0.1@2.3', src: 'model', reason: 'x [via Rhizo, paid on-chain tx 0.0.7@1.2]' };
+  assert.equal(isRhizoSwap(ok), true);
+  for (const bad of [{ ...ok, act: 'hold' }, { ...ok, tx: null }, { ...ok, src: 'fallback' }, { ...ok, reason: 'x [via Gemini]' }]) assert.equal(isRhizoSwap(bad), false);
+  assert.equal(rhizoSwapSince([ok], '2026-12-05T00:00:00Z'), true); assert.equal(rhizoSwapSince([{ ...ok, ts: '2026-12-04T23:59:00Z' }], '2026-12-05T00:00:00Z'), false);
+  const tab = `*/5 * * * * a\n10 7 5 12 * b ${MARK}\n0 11 5 12 * c --last ${MARK}\n7 6 * * * d\n`;
+  assert.equal(stripRetryLines(tab), '*/5 * * * * a\n7 6 * * * d\n');
+  assert.equal(stripRetryLines('x\n'), 'x\n');
+});
