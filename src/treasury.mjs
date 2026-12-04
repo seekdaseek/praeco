@@ -34,8 +34,11 @@ export function fallbackPolicy(st, L = LIMITS) {
 
 export const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 // Model call (Gemini, free tier). The reply is only a PROPOSAL; enforce() decides what may run.
+export const buildPrompt = (st, L) => {
+  return `You are the treasury of a data-selling agent on Hedera. Decide whether to swap some HBAR earnings into USDC on SaucerSwap now.\nState: ${JSON.stringify(st)}\nHard limits (enforced in code, you cannot exceed them): ${JSON.stringify(L)}\nReply with ONLY JSON: {"action":"swap"|"hold","amount_hbar":number,"reason":"max 2 sentences"}`;
+};
 export async function askModel(st, L, key, fetchImpl = fetch, model = MODEL) {
-  const prompt = `You are the treasury of a data-selling agent on Hedera. Decide whether to swap some HBAR earnings into USDC on SaucerSwap now.\nState: ${JSON.stringify(st)}\nHard limits (enforced in code, you cannot exceed them): ${JSON.stringify(L)}\nReply with ONLY JSON: {"action":"swap"|"hold","amount_hbar":number,"reason":"max 2 sentences"}`;
+  const prompt = buildPrompt(st, L);
   const r = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 400 } }), signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error('model HTTP ' + r.status);
@@ -43,6 +46,17 @@ export async function askModel(st, L, key, fetchImpl = fetch, model = MODEL) {
   const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('model returned no JSON');
   const out = JSON.parse(m[0]); if (!['swap', 'hold'].includes(out.action)) throw new Error('model action invalid');
   return { proposal: out, usage: { input_tokens: j.usageMetadata?.promptTokenCount || 0, output_tokens: j.usageMetadata?.candidatesTokenCount || 0 }, prompt };
+}
+
+// Paid inference through Rhizo (another team's x402 LLM on Hedera testnet): the agent pays HBAR from its own account per call; the payment is a ledger cost with a HashScan link.
+export const RHIZO_URL = 'https://api.rhizo.reza.dev/v1/chat/completions'; export const RHIZO_MODEL = 'nvidia/nemotron-3.5-bolt';
+export async function askRhizo(st, L, { buy = null } = {}) {
+  const prompt = buildPrompt(st, L); const doBuy = buy || (await import('./inputs.mjs')).buyInput;
+  const r = await doBuy(RHIZO_URL, { method: 'POST', kind: 'inference', json: { model: RHIZO_MODEL, temperature: 0, max_tokens: 400, messages: [{ role: 'user', content: prompt }] } });
+  const text = r.body?.choices?.[0]?.message?.content || '';
+  const m = text.match(/\{[\s\S]*\}/); if (!m) throw new Error('rhizo returned no JSON');
+  const out = JSON.parse(m[0]); if (!['swap', 'hold'].includes(out.action)) throw new Error('rhizo action invalid');
+  return { proposal: out, usage: null, paidTx: r.tx, via: 'rhizo' };
 }
 
 export async function runTreasury({ dryRun = false, deps = {} } = {}) {
@@ -54,11 +68,16 @@ export async function runTreasury({ dryRun = false, deps = {} } = {}) {
   const q1 = await (deps.quote || quote)(1e8); // USDC per 1 HBAR, live
   const stPrompt = { ...st, usdcPerHbar: Number(q1) / 10 ** SAUCER.usdcDecimals };
   let src = 'fallback', proposal = fallbackPolicy(st, L), usage = null, note = '';
-  const key = env.GEMINI_API_KEY;
-  if (key) {
-    try { const m = await (deps.askModel || askModel)(stPrompt, L, key); proposal = m.proposal; usage = m.usage; src = 'model'; }
-    catch (e) { note = 'model failed (' + e.message + '), deterministic fallback used'; proposal = fallbackPolicy(st, L); }
-  } else note = 'no model key set, deterministic fallback used';
+  const key = env.GEMINI_API_KEY; const tried = [];
+  // Order: Rhizo (paid on-chain input) first, then Gemini, then the deterministic policy. The reply is only a proposal; enforce() decides.
+  if (deps.askRhizo || env.RHIZO_ENABLED === '1') {
+    try { const m = await (deps.askRhizo || askRhizo)(stPrompt, L); proposal = m.proposal; usage = null; src = 'model'; note = `via Rhizo, paid on-chain${m.paidTx ? ' tx ' + m.paidTx : ''}`; }
+    catch (e) { tried.push('rhizo failed (' + e.message + ')'); }
+  }
+  if (src !== 'model' && key) {
+    try { const m = await (deps.askModel || askModel)(stPrompt, L, key); proposal = m.proposal; usage = m.usage; src = 'model'; note = tried.concat('via Gemini').join('; '); }
+    catch (e) { note = tried.concat('model failed (' + e.message + '), deterministic fallback used').join('; '); proposal = fallbackPolicy(st, L); }
+  } else if (src !== 'model') note = tried.concat(key ? [] : ['no model key set, deterministic fallback used']).join('; ');
   let verdict = enforce(proposal, st, L);
   const reason = `${proposal.reason || ''}${note ? ' [' + note + ']' : ''}`;
   const d = { ts: new Date(now).toISOString(), act: 'hold', src, amount_hbar: 0, min_out: null, quote_out: null, reason_sha: createHash('sha256').update(reason).digest('hex'), reason, tx: null, out: null, seq: null, limits_id: limitsId(L), why_not: verdict.ok ? null : verdict.why.join('; ') };

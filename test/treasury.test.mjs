@@ -52,3 +52,14 @@ test('run with a key: a model proposal is sealed as source=model, a hostile amou
   assert.equal(d.src, 'model'); assert.equal(d.act, 'hold'); assert.match(d.why_not, /cooldown/); assert.equal(swapped, null);
   assert.equal(sealed.at(-1)[1].src, 'model'); assert.equal(sealed.some(([t]) => t === 'ledger'), true);
 });
+
+test('rhizo: paid inference is tried first; failure falls through to Gemini, then to the fixed policy', async () => {
+  const mk = (askRhizo, askModel, key) => ({ env: { GEMINI_API_KEY: key, HEDERA_ACCOUNT_ID: '0.0.1' }, balanceHbar: async () => 1000, quote: async (t) => BigInt(t) * 23n / 100n,
+    askRhizo, askModel, swap: async () => ({ tx: 't', status: 'SUCCESS' }), submit: async () => ({ seq: 90 }), client: {} });
+  const ok = await runTreasury({ dryRun: true, deps: mk(async () => ({ proposal: { action: 'hold', amount_hbar: 0, reason: 'wait' }, paidTx: '0.0.7@1.2' }), async () => { throw new Error('should not be called'); }, 'k') });
+  assert.equal(ok.src, 'model'); assert.match(ok.reason, /via Rhizo, paid on-chain tx 0\.0\.7@1\.2/);
+  const gem = await runTreasury({ dryRun: true, deps: mk(async () => { throw new Error('HTTP 500'); }, async () => ({ proposal: { action: 'hold', amount_hbar: 0, reason: 'g' }, usage: null }), 'k') });
+  assert.equal(gem.src, 'model'); assert.match(gem.reason, /rhizo failed \(HTTP 500\); via Gemini/);
+  const fb = await runTreasury({ dryRun: true, deps: mk(async () => { throw new Error('402'); }, async () => { throw new Error('model HTTP 404'); }, 'k') });
+  assert.equal(fb.src, 'fallback'); assert.match(fb.reason, /rhizo failed \(402\); model failed \(model HTTP 404\)/);
+});
