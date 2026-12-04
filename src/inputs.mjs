@@ -43,7 +43,9 @@ export async function buyInput(url, { fetchImpl, record = recordCost, method = '
   const offer = (quote?.accepts || []).find((x) => x.network === net && x.asset === '0.0.0');
   const signer = createClientHederaSigner(e.HEDERA_ACCOUNT_ID, PrivateKey.fromStringECDSA(e.HEDERA_PRIVATE_KEY.replace(/^0x/, '')), { network: net });
   const client = x402Client.fromConfig({ schemes: [{ network: net, client: new ExactHederaScheme(signer) }],
-    spendControls: { allowedAssets: [{ network: net, asset: '0.0.0', maxAmountPerPayment: String(seller.maxTinybar) }] } });
+    spendControls: { allowedAssets: [{ network: net, asset: '0.0.0', maxAmountPerPayment: String(seller.maxTinybar) }] },
+    // A client takes the FIRST offer it can pay; Rhizo lists USDC first and our account holds no such USDC, so keep only native-HBAR offers on our network.
+    policies: [(v, reqs) => reqs.filter((r) => r.asset === '0.0.0' && r.network === net)] });
   const res = await wrapFetchWithPayment(f, client)(url, init);
   const text = await res.text(); if (!res.ok) throw new Error(`input HTTP ${res.status}`);
   let pr = {}; try { pr = JSON.parse(Buffer.from(res.headers.get('payment-response') || '', 'base64').toString()); } catch {}
