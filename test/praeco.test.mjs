@@ -121,3 +121,10 @@ test('inputs: allowlist, per-seller cap, quote check', () => {
   assert.match(quoteAllowed(q('1000000', '0.0.456858'), s, 'hedera:testnet'), /no HBAR exact offer/);
   assert.match(quoteAllowed({}, s, 'hedera:testnet'), /no HBAR exact offer/);
 });
+
+test('relationship: own, reciprocal (barter) and outside are kept apart', async () => {
+  const { relationship } = await import('../src/app.mjs');
+  const own = new Set(['0.0.1']), rec = new Set(['0.0.2']);
+  assert.equal(relationship('0.0.1', own, rec), 'own'); assert.equal(relationship('0.0.2', own, rec), 'reciprocal'); assert.equal(relationship('0.0.3', own, rec), 'outside');
+  assert.equal(relationship('0.0.1', own, new Set(['0.0.1'])), 'own'); // an own wallet is never relabelled as barter
+});
