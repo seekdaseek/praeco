@@ -107,3 +107,17 @@ test('public page and overview: no sold values leak, topics and counts present',
     const card = await (await fetch(base + '/.well-known/agent-card.json')).json(); assert.equal(card.name, 'praeco'); assert.equal(card.x402Support, true);
   } finally { srv.close(); }
 });
+
+const { inputAllowed, quoteAllowed, sellerFor } = await import('../src/inputs.mjs');
+test('inputs: allowlist, per-seller cap, quote check', () => {
+  assert.equal(inputAllowed('https://evil.example/x', 0), 'seller not on the allowlist');
+  assert.equal(inputAllowed('https://spread-agent.vercel.app.evil.example/x', 0), 'seller not on the allowlist');
+  assert.equal(inputAllowed('https://spread-agent.vercel.app/signal/divergence', 4), 'daily input purchase cap reached');
+  assert.equal(inputAllowed('https://spread-agent.vercel.app/signal/divergence', 0), null);
+  const s = sellerFor('https://spread-agent.vercel.app/signal/divergence');
+  const q = (amount, asset = '0.0.0', network = 'hedera:testnet') => ({ accepts: [{ scheme: 'exact', network, asset, amount }] });
+  assert.equal(quoteAllowed(q('1000000'), s, 'hedera:testnet'), null);
+  assert.match(quoteAllowed(q('5000001'), s, 'hedera:testnet'), /above the cap/);
+  assert.match(quoteAllowed(q('1000000', '0.0.456858'), s, 'hedera:testnet'), /no HBAR exact offer/);
+  assert.match(quoteAllowed({}, s, 'hedera:testnet'), /no HBAR exact offer/);
+});
