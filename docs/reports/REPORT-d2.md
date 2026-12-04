@@ -30,3 +30,31 @@ Watcher: VPS cron every 5 min runs ops/outsiders.mjs, appending new foreign paye
 - Hostile probe of live site done (details in docs/audit-checklist-d3.md section 4): HEAD does not bypass the 402, bad methods 404, traversal 400, secrets paths 404.
 - docs/audit-checklist-d3.md written (8 sections). Not run yet.
 - BLS Dec 4 13:30Z: bls-delay cron set for 13:52Z; I read state/bls-delay.txt and window.log after that and record the delay here. Not measured yet.
+
+## Dec 4 evening: BLS, Spread, Rhizo and additions (clock: server date Dec 4 ~19:30-20:00Z)
+**BLS (measured, from the VPS state/bls-delay.txt):** value 4 (%), source id 2026-M11, first fetch 13:30:39.6Z (39.6 s after 13:30:00Z), HCS consensus 1796391041.179213199 = **41.2 s** after release, within 60 s: true. window.log: 553 polls 13:29:55-13:49:58Z, the early ones returned HTTP 503 from api.bls.gov and the keyed budget was reported spent at the end. The 41.2 s is measured against the nominal 13:30:00Z; how much of it is the BLS API publishing lag is not separable from our side. Sealed on the decisions topic as a speed record (seq 9, marked computed-later); the page shows it.
+
+**Spread barter (cost side done, revenue side waiting):**
+- Their 402 (read live): hedera:testnet, asset 0.0.0 (HBAR), exact scheme, amount 1,000,000 tinybar = 0.01 HBAR, payTo 0.0.11695211, feePayer 0.0.7162784 (Blocky402). Plain HBAR via Blocky402: yes.
+- Allowlisted spread-agent.vercel.app with a 0.05 HBAR cap, pre-flight quote check before signing. The agent bought one signal from the VPS. Mirror node: SUCCESS, 0.0.10386821 -1,000,000 tinybar, 0.0.11695211 +1,000,000. Booked as input cost, ledger topic message 10.
+- HashScan (cost): https://hashscan.io/testnet/transaction/0.0.7162784-1796412582-208468313
+- Ledger HCS message: https://hashscan.io/testnet/topic/0.0.11716280/message/10
+- Their purchase of a praeco fact: NOT yet seen (outsiders.md empty, 0 outside payers). Spread's buyer account is unknown; I set RECIPROCAL_ACCOUNTS on the VPS to 0.0.11695211 (their payTo) and 0.0.11716689 (Rhizo's payTo) on the assumption that each team buys from the same account it is paid on. UNVERIFIED: confirm the payer id when the first purchase lands; a wrong guess would show that buyer as `outside`.
+
+**Rhizo inference (paid on-chain, verified):**
+- Their testnet offers include HBAR (6,531,856 tinybar = 0.0653 HBAR per call). The first attempt failed because a default client takes the first offer (USDC, our account holds none) and got `invalid_exact_hedera_payload_preflight_failed`; fixed with a client policy that keeps only HBAR offers. Rhizo's upstream then answered 502 / 429 (free model capacity) with no payment taken (no transfer on the mirror node); a later call succeeded.
+- Paid call: mirror node SUCCESS, 0.0.10386821 -6,531,856, 0.0.11716689 +6,531,856. HashScan: https://hashscan.io/testnet/transaction/0.0.7162784-1796412950-642374151. Booked as an `inference` cost with payTo in the note.
+- Note: the builder said Rhizo serves "the same Gemini model". Their /v1/models lists google/gemini-3.5-flash-lite as mainnet-only; on testnet the models are nvidia/nemotron-3-super-120b, nvidia/nemotron-3.5-bolt, nvidia/minimax-m3.1-flash and poolside/laguna-xs-2.1. We use nemotron-3.5-bolt on testnet.
+- Treasury order is now Rhizo (paid) -> Gemini -> fixed policy, switch RHIZO_ENABLED=1 on the VPS. Safety (his rules): the prompt carries only public numbers (balance, swaps, quote; no keys, no .env, no sold fact values), the reply is sanitised and every hard limit still applies in code, per-call cap 0.1 HBAR plus 8 calls/day, Rhizo refused unless the network is testnet. A paid call also books its cost if the call fails after settlement.
+- A live treasury decision that used Rhizo: see the entry at the end of this section.
+
+**Added this evening (all deployed, tests green: 26):**
+- Speed record on the page and on the decisions topic for every scheduled release (src/speed.mjs).
+- /agent-guide (markdown, generated live from state, the snippet is taken from the page), /llms.txt, /docs page, docs/agent-guide.md in the repo.
+- /buyers page and /api/buyers; ENS subnames under buyers.praeco.eth (scripts/ens-buyer.mjs, ens-sync-buyers.mjs). Proven on Sepolia with a test subname for the QA wallet (qa-test.buyers.praeco.eth, relationship=own) resolved through UniversalResolverV2. These are not separately registered ENSv2 names: they resolve through the parent's own resolver. No outside buyer exists yet, so no real buyer subname.
+- Sales are labelled own / reciprocal / outside, counted apart.
+- USDC offer 0.0.429274 listed second after HBAR on every route (fresh 10,000 / stale 2,000 atomic = $0.01 / $0.002, placeholder prices for him to set). Blocky402 /supported lists hedera:testnet exact; Rhizo already takes this token through it. The agent account is associated with the token (tx 0.0.10386821@1796413352.556785884). **USDC payment end to end: UNTESTED** (no account of ours holds 0.0.429274; fund the QA buyer 0.0.11716305 from the Circle faucet to test). The HBAR path was re-tested after the change: 200.
+- praeco-mcp (mcp/): list_facts, buy_fact. Executed through an MCP client: tools listed, catalog returned, bad item refused, one paid call 200 with tx 0.0.7162784@1796413450.158241324.
+- README now leads with the 41 s BLS seal, local-language sources and the speed record, and names @x402/core, @x402/hedera, @x402/fetch and Blocky402.
+- Decisions recorded in AI-USAGE.md (21:30 and 21:40 Chisinau, and the Rhizo/Spread agreements).
+- Deploy state: all of the above runs on the VPS (pm2 delete+start). Local commits are NOT pushed (a push needs his terminal).
