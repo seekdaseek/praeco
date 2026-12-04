@@ -58,3 +58,10 @@ Watcher: VPS cron every 5 min runs ops/outsiders.mjs, appending new foreign paye
 - README now leads with the 41 s BLS seal, local-language sources and the speed record, and names @x402/core, @x402/hedera, @x402/fetch and Blocky402.
 - Decisions recorded in AI-USAGE.md (21:30 and 21:40 Chisinau, and the Rhizo/Spread agreements).
 - Deploy state: all of the above runs on the VPS (pm2 delete+start). Local commits are NOT pushed (a push needs his terminal).
+
+### Live treasury decision paid through Rhizo (Dec 4, 19:54Z), run once at his request
+- Decision on the decisions topic 0.0.11716281, sequence 10, consensus 1796414058.258606041: act=hold, **src=model**, reason "maximum number of swaps for today has already been reached. [via Rhizo, paid on-chain tx 0.0.7162784@1796414050.055439774]". Message: https://hashscan.io/testnet/topic/0.0.11716281/message/10
+- Rhizo payment HashScan: https://hashscan.io/testnet/transaction/0.0.7162784-1796414050-055439774 (mirror node: SUCCESS, 0.0.10386821 -6,531,856 tinybar, 0.0.11716689 +6,531,856).
+- Cost on the ledger topic 0.0.11716280, sequence 15 (inference, 0.06531856 HBAR, payTo 0.0.11716689): https://hashscan.io/testnet/topic/0.0.11716280/message/15
+- The model chose hold, so no swap this time. I did not check whether its stated reason (daily swap cap) matches the stored swap count; the hard limits in code are independent of it. Nothing more is run by hand: the 6-hourly timer takes over (Rhizo, then Gemini, then the fixed policy).
+- nomen is stopped on purpose (RAM); left stopped.
