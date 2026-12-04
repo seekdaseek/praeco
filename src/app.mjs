@@ -5,7 +5,7 @@ import { ExactHederaScheme } from '@x402/hedera/exact/server';
 import { topics } from './env.mjs';
 import { WATCHERS } from './watchers.mjs';
 import { submit as hcsSubmit } from './seal.mjs';
-import { lastFact, addSale, allSales, allFacts, allCosts, allDecisions } from './store.mjs';
+import { lastFact, addSale, allSales, allFacts, allCosts, allDecisions, allSpeed } from './store.mjs';
 import { readFileSync } from 'node:fs';
 
 // Adaptive price in tinybars: a value fetched under 10 min ago costs 0.05 HBAR, older 0.01 HBAR.
@@ -53,7 +53,7 @@ for (const p of ['/.well-known/agent-card.json', '/agent.json']) app.get(p, (q, 
 app.get('/api/overview', (q, r) => {
   const sales = allSales().map((x) => ({ ...x, ownWallet: OWN.has(x.payer), relationship: relationship(x.payer, OWN, RECIP) })); const decisions = allDecisions(15);
   r.json({ network: env.HEDERA_NETWORK, account: env.HEDERA_ACCOUNT_ID, topics: Object.fromEntries(['facts', 'ledger', 'decisions'].map((k) => [k, topics()[k].topicId])),
-    facts: allFacts(15).map(({ value, ...m }) => m), sales: sales.slice(0, 30), costs: allCosts().slice(0, 30), decisions,
+    facts: allFacts(15).map(({ value, ...m }) => m), sales: sales.slice(0, 30), costs: allCosts().slice(0, 30), decisions, speed: allSpeed(10),
     counts: { facts: allFacts(100000).length, sales: sales.length, outsidePayers: new Set(sales.filter((x) => x.relationship === 'outside').map((x) => x.payer)).size, reciprocalPayers: new Set(sales.filter((x) => x.relationship === 'reciprocal').map((x) => x.payer)).size, costs: allCosts().length, swaps: decisions.filter((d) => d.act === 'swap' && d.tx).length } });
 });
 app.use(paymentMiddleware(routes, rs));

@@ -13,6 +13,7 @@ tr:last-child td{border-bottom:0}a{color:var(--acc);text-decoration:none}a:hover
 <h1>praeco</h1><p class="sub">An agent with its own Hedera account. It seals primary-source facts on HCS, sells them per call over x402, and books every payment. <span id="net" class="tag"></span></p>
 <div class="k" id="kpi"></div>
 <h2>Latest sealed facts <small class="tag">values are for sale; the proof is public</small></h2><div class="card"><table id="facts"></table></div>
+<h2>Speed record <span class="tag">release to seal</span></h2><div class="card"><table id="speed"></table></div>
 <h2>Ledger: revenue and costs</h2><div class="card"><table id="ledger"></table></div>
 <h2>Treasury decisions</h2><div class="card"><table id="dec"></table></div>
 <h2>Buy a fact in 2 minutes <small class="tag">Hedera testnet, HBAR</small></h2>
@@ -43,6 +44,7 @@ async function load(){const o=await (await fetch('/api/overview')).json();const 
  const k=document.getElementById('kpi');k.replaceChildren();
  [['facts sealed',o.counts.facts],['sales',o.counts.sales],['outside payers',o.counts.outsidePayers],['reciprocal (barter)',o.counts.reciprocalPayers||0],['costs booked',o.counts.costs],['swaps',o.counts.swaps]].forEach(([l,v])=>{const d=document.createElement('div');const b=document.createElement('b');b.textContent=v;const s=document.createElement('span');s.textContent=l;d.append(b,s);k.appendChild(d)});
  table('facts',['item','source id','sha256 of document','fetched (UTC)','HCS #','consensus'],o.facts.map(f=>[f.watcher,f.src_id,f.sha256.slice(0,16)+'…',f.fetched.replace('T',' ').slice(0,19),link(n,'topic',o.topics.facts+'/message/'+f.seq,String(f.seq)),f.consensus||'']));
+ table('speed',['source','item','published (UTC)','sealed at (consensus)','delay','HCS #'],(o.speed||[]).map(r=>[r.watcher,r.src_id,r.release_at.replace('T',' ').slice(0,19),r.consensus,r.delay_s+' s'+(r.backfilled?' (computed later)':''),link(n,'topic',o.topics.decisions+'/message/'+r.seq,String(r.seq))]));
  table('ledger',['when','type','item / kind','amount','payer / note','tx'],[...o.sales.map(s=>[s.ts.slice(0,19).replace('T',' '),'sale',s.watcher,(Number(s.amount)/1e8)+' HBAR',s.ownWallet?'operator test wallet (not revenue)':(s.relationship==='reciprocal'?'barter-reciprocal: ':'outside: ')+s.payer,link(n,'transaction',s.tx,'HashScan')]),...o.costs.map(c=>[c.ts.slice(0,19).replace('T',' '),'cost',c.kind,c.amount+' '+(c.asset||''),c.note||'',link(n,'transaction',c.tx,'HashScan')])].sort((a,b)=>b[0].localeCompare(a[0])));
  table('dec',['when','action','by','HBAR','reason','tx','HCS #'],o.decisions.map(d=>[d.ts.slice(0,19).replace('T',' '),d.act,d.src,d.amount_hbar,(d.why_not?'refused: '+d.why_not+' | ':'')+d.reason,link(n,'transaction',d.tx,'HashScan'),link(n,'topic',o.topics.decisions+'/message/'+d.seq,String(d.seq))]))}
 load();setInterval(load,15000);

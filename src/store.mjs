@@ -10,6 +10,10 @@ export const addFact = (f, s) => db.prepare('INSERT INTO facts(watcher,src_id,va
 export const setConsensus = (n, c) => db.prepare('UPDATE facts SET consensus=? WHERE n=?').run(c, n);
 export const addSale = (s) => db.prepare('INSERT INTO sales(ts,watcher,payer,amount,asset,tx,fact_n) VALUES(?,?,?,?,?,?,?)').run(new Date().toISOString(), s.watcher, s.payer, s.amount, s.asset, s.tx, s.fact_n);
 export const allSales = () => db.prepare('SELECT * FROM sales ORDER BY n DESC LIMIT 200').all();
+db.exec(`CREATE TABLE IF NOT EXISTS speed(n INTEGER PRIMARY KEY, watcher TEXT, src_id TEXT, release_at TEXT, fetched TEXT, consensus TEXT, delay_s REAL, fact_seq INTEGER, seq INTEGER, backfilled INTEGER DEFAULT 0, UNIQUE(watcher, src_id))`);
+export const addSpeed = (r) => db.prepare('INSERT OR IGNORE INTO speed(watcher,src_id,release_at,fetched,consensus,delay_s,fact_seq,seq,backfilled) VALUES(?,?,?,?,?,?,?,?,?)').run(r.watcher, r.src_id, r.release_at, r.fetched, r.consensus, r.delay_s, r.fact_seq, r.seq, r.backfilled ? 1 : 0);
+export const allSpeed = (n = 20) => db.prepare('SELECT * FROM speed ORDER BY n DESC LIMIT ?').all(n);
+export const hasSpeed = (w, id) => !!db.prepare('SELECT 1 FROM speed WHERE watcher=? AND src_id=?').get(w, id);
 export { db };
 export const addDecision = (d) => db.prepare('INSERT INTO decisions(ts,act,src,amount_hbar,min_out,quote_out,reason_sha,reason,tx,out,seq,limits_id,why_not) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(d.ts, d.act, d.src, d.amount_hbar, d.min_out, d.quote_out, d.reason_sha, d.reason, d.tx, d.out, d.seq, d.limits_id, d.why_not);
 export const allDecisions = (n = 20) => db.prepare('SELECT * FROM decisions ORDER BY n DESC LIMIT ?').all(n);

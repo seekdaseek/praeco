@@ -30,6 +30,7 @@ export const WATCHERS = {
     title: 'US unemployment rate (%), BLS LNS14000000',
     // The BLS API allows ~25 requests/day per IP without a registration key (measured: 21 ok, then REQUEST_NOT_PROCESSED),
     // so it is polled only inside release windows. Release times from bls.gov/schedule (read 3 Dec 2026): 08:30 ET = 13:30Z.
+    releases: ['2026-12-04T13:30:00Z', '2027-01-08T13:30:00Z'], // nominal publish instants (08:30 ET), used for the speed record
     windows: [['2026-12-04T13:29:55Z', '2026-12-04T13:50:00Z'], ['2027-01-08T13:29:55Z', '2027-01-08T13:50:00Z']],
     // Keyless budget (22/day): 6 polls 5 s apart from 13:30:00Z, then every 20 s (~6.5 min). With BLS_API_KEY (free, 500/day): every 2 s.
     pace: (n, keyed) => (keyed ? 2000 : n < 6 ? 5000 : 20000), dailyBudget: 22, keyedBudget: 450,
