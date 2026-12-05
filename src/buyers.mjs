@@ -3,7 +3,9 @@ import { createPublicClient, http, encodeFunctionData, decodeFunctionResult, nam
 import { readFileSync } from 'node:fs';
 const J = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 export const labelFor = (payer) => String(payer).replace(/\./g, '-').toLowerCase();
-export const ensNameFor = (payer, parent = 'buyers.praeco.eth') => `${labelFor(payer)}.${parent}`;
+// Partner teams get a readable label; everyone else gets their account id.
+export const KNOWN_LABELS = { '0.0.11695211': 'spread', '0.0.11716689': 'rhizo' };
+export const ensNameFor = (payer, parent = 'buyers.praeco.eth') => `${KNOWN_LABELS[payer] || labelFor(payer)}.${parent}`;
 export function buyersFrom(sales, relationshipOf) {
   const by = new Map();
   for (const s of [...sales].sort((a, b) => a.ts.localeCompare(b.ts))) { // oldest first

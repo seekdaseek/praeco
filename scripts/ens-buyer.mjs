@@ -1,10 +1,10 @@
 // Gives a buyer a subname under buyers.praeco.eth with text records (relationship, first purchase tx, Hedera account).
-// Usage: node scripts/ens-buyer.mjs <label> <hederaAccountId> <outside|reciprocal|own> <firstPurchaseTx> [--verify-only]
+// Usage: node scripts/ens-buyer.mjs <label> <hederaAccountId> <outside|reciprocal|swap|own> <firstPurchaseTx> [--verify-only]
 // The records live in praeco.eth's own PermissionedResolver; names under it are read through the same resolver.
 import { createPublicClient, createWalletClient, http, encodeFunctionData, decodeFunctionResult, namehash, parseAbi } from 'viem'; import { privateKeyToAccount } from 'viem/accounts'; import { sepolia } from 'viem/chains';
 import { readFileSync } from 'node:fs'; import { loadEnv } from '../src/env.mjs';
 const [label, acct, rel, tx] = process.argv.slice(2); const verifyOnly = process.argv.includes('--verify-only');
-if (!/^[a-z0-9-]{1,40}$/.test(label || '') || !/^0\.0\.\d+$/.test(acct || '') || !['outside', 'reciprocal', 'own'].includes(rel) || !tx) { console.error('usage: ens-buyer.mjs <label a-z0-9-> <0.0.N> <outside|reciprocal|own> <tx> [--verify-only]'); process.exit(2); }
+if (!/^[a-z0-9-]{1,40}$/.test(label || '') || !/^0\.0\.\d+$/.test(acct || '') || !['outside', 'reciprocal', 'swap', 'own'].includes(rel) || !tx) { console.error('usage: ens-buyer.mjs <label a-z0-9-> <0.0.N> <outside|reciprocal|swap|own> <tx> [--verify-only]'); process.exit(2); }
 const e = loadEnv(); const J = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url))); const D = J('../ens/deployment-sepolia.json').contracts; const st = J('../ens/state.json'); const IMPL = J('../ens/PermissionedResolverImpl.json');
 const name = `${label}.buyers.${st.name}`, node = namehash(name); const t = http('https://ethereum-sepolia-rpc.publicnode.com');
 const pub = createPublicClient({ chain: sepolia, transport: t });

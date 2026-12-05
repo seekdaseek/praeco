@@ -39,13 +39,13 @@ export const WATCHERS = {
   },
 };
 // Per-UTC-day request budget for rate-limited sources (persisted so a restart cannot overspend).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const BF = new URL('../state/budget.json', import.meta.url);
 export function spend(name, limit, now = new Date()) {
   const day = now.toISOString().slice(0, 10); let b = {}; try { b = JSON.parse(readFileSync(BF, 'utf8')); } catch {}
   if (b[name]?.day !== day) b[name] = { day, n: 0 };
   if (b[name].n >= limit) return false;
-  b[name].n++; try { writeFileSync(BF, JSON.stringify(b)); } catch {} return true;
+  b[name].n++; try { mkdirSync(new URL('../state/', import.meta.url), { recursive: true }); writeFileSync(BF, JSON.stringify(b)); } catch {} return true;
 }
 export const todayCount = (name, now = new Date()) => { try { const b = JSON.parse(readFileSync(BF, 'utf8'))[name]; return b?.day === now.toISOString().slice(0, 10) ? b.n : 0; } catch { return 0; } };
 export const inWindow = (w, now = Date.now()) => (w.windows || []).some(([a, z]) => now >= Date.parse(a) && now <= Date.parse(z));
