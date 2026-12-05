@@ -79,3 +79,12 @@ Watcher: VPS cron every 5 min runs ops/outsiders.mjs, appending new foreign paye
 - The 6-hourly timer (about 06:26Z) may already produce the swap before the first slot; then the 07:10 run logs "already done" and removes the lines without spending anything.
 - Tested: the success predicate and the line removal in unit tests (27 green), the script syntax on the VPS, and `stripRetryLines` against the real crontab (would remove exactly the 5 lines, keeps the other 42). NOT run live: a real run would pay Rhizo and may swap.
 - Manual removal if needed: `ssh solwatch 'crontab -l | grep -v praeco-rhizo-retry | crontab -'`. Check on Dec 5 afterwards that `crontab -l | grep -c praeco-rhizo-retry` prints 0.
+
+## D-1 brief, 2026-12-05 ~12:30 Chisinau
+- (1) Spread's 0.01 HBAR purchase was ALREADY booked by the server at 09:36Z as sale ledger seq 18, rel=reciprocal (mirror: SUCCESS, 0.0.11695211 -> 0.0.10386821). spread.buyers.praeco.eth written with relationship=swap (read back via UniversalResolverV2). Label map spread/rhizo added to src/buyers.mjs.
+- (2) Decisions topic: mirror shows seq 1-12 (checked seq 9-12 messages); nothing was missing, the 3-message view was a first page. No fix needed.
+- (3) Rhizo-paid model SWAP already landed: decision seq 11 (01:59Z), swap tx 0.0.10386821@1796435984.755475941 SUCCESS; seq 12 (07:59Z) was a hold after Rhizo HTTP 502 then Gemini. Retry cron lines removed by the script at 07:10Z ("already done"); `crontab -l | grep -c praeco-rhizo-retry` = 0.
+- (4) ENS: watcher/treasurer/seller.praeco.eth records, ENSIP-28 accounts[296] + consent (signature valid, key = Hedera account's ECDSA key), EAC runtime key limited to `latest-fact` (allowed write ok; `description` and `accounts[296]` revert EACUnauthorizedAccountRoles). scripts/ens-roles.mjs; README states what EAC does not cover. ENSIP-28 is a draft spec.
+- Found by a fresh-clone run: loadEnv crashed without .env and the budget file was not created without state/ (3 tests failed); fixed, 27 pass locally, 26 + 1 skipped on a fresh clone. Fresh clone to a running page 9 s.
+- (5) docs/submission-form.md rewritten; ops/verify-payments.mjs re-checks 16 txs on the mirror node (0 not SUCCESS). (6) 3 screenshots retaken. Deployed to the VPS, /health 200.
+- Open: 0 outside payers; USDC rail UNTESTED; Spread's buyer account assumed = 0.0.11695211 (matches the payment); audit Dec 6.
