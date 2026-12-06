@@ -42,7 +42,7 @@ Say: "It all runs on testnet, and every claim is a transaction you can open. Tha
 
 ## Live numbers used (6 Dec 2026, from /api/overview and the mirror node)
 - BLS 2026-M11: released 2026-12-04T13:30:00Z, sealed 41.2 s later (facts topic seq 108, speed record seq 9).
-- Paid calls booked: 10 (9 from the author's own QA wallet, 1 reciprocal with Spread), outside payers: 0. Re-read the counters on the page before recording.
+- Paid calls booked: 12 (11 from the author's own QA wallet, 1 reciprocal with Spread), outside payers: 0. Re-read the counters on the page before recording.
 - Rhizo-paid model swaps: decision seq 11 (4 HBAR, tx 0.0.10386821@1796435984.755475941) and decision seq 15 (5 HBAR, tx 0.0.10386821@1796530998.883623938, Rhizo payment 0.0.7162784@1796530996.831282734). The treasury runs every 6 hours, so a newer one may be on top.
 - Spread both ways: we paid them 0.0.7162784@1796412582.208468313; they paid us 0.0.7162784@1796463378.651616370.
 
