@@ -14,3 +14,4 @@
 - `node ops/check-video.mjs`: PASS. 2:51 (170.7 s), 1920x1080 h264, aac audio, no silence of 4 s or more, audio and video lengths equal, 30 fps.
 - Not verifiable by tool: that each shot inside a paragraph lines up with the words you said (no transcript tool here; scene boundaries match your paragraphs exactly, shot splits inside a scene are proportional to the script order). Watch it once.
 - The capture ran the real buyer script with the QA wallet: 2 extra paid calls (0.05 HBAR each, own, labelled on screen and on the ledger). Sales are now 12 (11 own, 1 reciprocal), outside payers 0.
+- Loudness: `node ops/video/normalize.mjs` (two-pass loudnorm, I=-16 LUFS, TP=-1.5, video copied, no speed change). Before: -33.7 LUFS, TP -12.6. After: -16.4 LUFS integrated, mean volume -16.9 dB, check-video PASS. Original kept as video/praeco.pre-loudnorm.mp4 (not for upload).
